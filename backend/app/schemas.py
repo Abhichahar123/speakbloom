@@ -150,6 +150,8 @@ class Exercise(StrictModel):
     pattern: ShortText
     speakable: list[ShortText] = Field(default_factory=list, max_length=6)
     """English text the learner may play with speech synthesis at this level."""
+    available_requests: list[LearnerRequest] = Field(default_factory=list, max_length=4)
+    """Learner controls that would change something right now; the UI shows only these."""
 
 
 LessonStatus = Literal["active", "completed", "parked"]

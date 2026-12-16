@@ -155,46 +155,72 @@ def apply_outcome(lesson: Lesson, outcome: PracticeOutcome) -> tuple[Lesson, Nex
     return _rebuild(lesson, state), "continue"
 
 
-def apply_learner_request(lesson: Lesson, request: LearnerRequest) -> tuple[Lesson, bool]:
-    """Apply a learner control. Returns the lesson and whether anything changed."""
-    if lesson.status != "active":
-        return lesson, False
-    state = _state(lesson)
-    improvement = lesson.improvement
+LEARNER_REQUESTS: Final[tuple[LearnerRequest, ...]] = (
+    "hint",
+    "easier",
+    "another_example",
+    "challenge",
+)
 
+
+def can_apply(
+    request: LearnerRequest,
+    improvement: Improvement,
+    *,
+    level: AssistanceLevel,
+    simplified: bool,
+    hint_shown: bool,
+    active: bool = True,
+) -> bool:
+    """Whether a learner control would change anything. The UI only offers these."""
+    if not active:
+        return False
     if request == "hint":
         # GUIDED shows the whole sentence and HINT already shows the clue.
-        if lesson.level != "independent" or lesson.hint_shown:
-            return lesson, False
-        state["hint_shown"] = True
+        return level == "independent" and not hint_shown
+    if request == "easier":
+        return level in _MORE_HELP or not simplified
+    if request == "challenge":
+        return level in _LESS_HELP
+    pool = _example_pool(improvement, level)
+    if level == "guided":
+        return not simplified and len(pool) >= 2
+    return bool(pool)
 
+
+def apply_learner_request(lesson: Lesson, request: LearnerRequest) -> tuple[Lesson, bool]:
+    """Apply a learner control. Returns the lesson and whether anything changed."""
+    improvement = lesson.improvement
+    if not can_apply(
+        request,
+        improvement,
+        level=lesson.level,
+        simplified=lesson.simplified,
+        hint_shown=lesson.hint_shown,
+        active=lesson.status == "active",
+    ):
+        return lesson, False
+    state = _state(lesson)
+
+    if request == "hint":
+        state["hint_shown"] = True
     elif request == "easier":
         if lesson.level in _MORE_HELP:
             _move_to(state, _MORE_HELP[lesson.level])
-        elif not lesson.simplified:
+        else:
             state["simplified"] = True
             state["example_index"] = 0
-        else:
-            return lesson, False
         state["level_locked"] = False
         state["offer_more_help"] = False
-
     elif request == "challenge":
-        if lesson.level not in _LESS_HELP:
-            return lesson, False
         _move_to(state, _LESS_HELP[lesson.level])
         state["level_locked"] = True
         state["offer_more_help"] = False
-
     else:  # another_example
         pool = _example_pool(improvement, lesson.level)
         if lesson.level == "guided":
-            if lesson.simplified or len(pool) < 2:
-                return lesson, False
             state["example_index"] = (lesson.example_index + 1) % len(pool)
         else:
-            if not pool:
-                return lesson, False
             state["example_index"] = lesson.example_index % len(pool) + 1
 
     return _rebuild(lesson, state), True
@@ -263,6 +289,30 @@ def render_exercise(
     simplified: bool = False,
     example_index: int = 0,
     hint_shown: bool = False,
+    active: bool = True,
+) -> Exercise:
+    exercise = _render(improvement, level, simplified, example_index, hint_shown)
+    available = [
+        request
+        for request in LEARNER_REQUESTS
+        if can_apply(
+            request,
+            improvement,
+            level=level,
+            simplified=simplified,
+            hint_shown=hint_shown,
+            active=active,
+        )
+    ]
+    return exercise.model_copy(update={"available_requests": available})
+
+
+def _render(
+    improvement: Improvement,
+    level: AssistanceLevel,
+    simplified: bool,
+    example_index: int,
+    hint_shown: bool,
 ) -> Exercise:
     pattern = improvement.reusable_pattern
 
@@ -382,5 +432,6 @@ def _lesson(improvement: Improvement, **state: object) -> Lesson:
         simplified=draft.simplified,
         example_index=draft.example_index,
         hint_shown=draft.hint_shown,
+        active=draft.status == "active",
     )
     return draft.model_copy(update={"exercise": exercise})

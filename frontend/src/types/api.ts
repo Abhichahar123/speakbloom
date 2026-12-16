@@ -106,6 +106,8 @@ export interface Exercise {
   pattern: string;
   /** English text the learner may play with speech synthesis at this level. */
   speakable: string[];
+  /** Learner controls that would change something right now; the UI shows only these. */
+  available_requests: LearnerRequest[];
 }
 
 export type LessonStatus = "active" | "completed" | "parked";

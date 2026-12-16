@@ -402,3 +402,25 @@ def test_beginner_who_keeps_switching_to_hindi_gets_more_help_then_progresses(
     assert lesson.exercise.kind == "new_context"
     assert lesson.exercise.model_sentence is None
     assert "I like software development." not in lesson.exercise.speakable
+
+
+def test_offered_controls_are_exactly_those_that_change_something(grammar: Improvement) -> None:
+    """No decorative controls: the exercise lists a request iff applying it changes the lesson."""
+    states = [
+        lesson_at(grammar, "guided"),
+        lesson_at(grammar, "guided", simplified=True),
+        lesson_at(grammar, "hint"),
+        lesson_at(grammar, "independent"),
+        lesson_at(grammar, "independent", hint_shown=True),
+        apply_outcome(lesson_at(grammar, "independent"), "success")[0],  # completed
+    ]
+    no_alternatives = grounded_improvement(raw_bridge(alternative_expressions=[]), SCENARIO_B)
+    states.append(start_lesson(no_alternatives, GENTLE))
+    for lesson in states:
+        for request in ("hint", "easier", "another_example", "challenge"):
+            _, applied = apply_learner_request(lesson, request)
+            offered = request in lesson.exercise.available_requests
+            assert offered == applied, (lesson.level, lesson.simplified, request)
+    assert states[0].exercise.available_requests == ["easier", "another_example", "challenge"]
+    assert states[-2].exercise.available_requests == []
+    assert "another_example" not in states[-1].exercise.available_requests
