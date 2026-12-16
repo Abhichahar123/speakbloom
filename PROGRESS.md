@@ -11,8 +11,8 @@ Read with `ASSIGNMENT.md` and `PLAN.md`. Only verified facts go here.
 | M2 Audio and transcription | ✅ done |
 | M3 Analysis and evidence | ✅ done (live Gemini unverified) |
 | M4 Coaching engine and evaluation | ✅ done |
-| M5 Memory and frontend | ⏳ next |
-| M6 Demo and integration tests | ⬜ |
+| M5 Memory and frontend | ✅ done (browser check pending, done in M6) |
+| M6 Demo and integration tests | ⏳ next |
 | M7 Review, docs, deployment | ⬜ |
 
 ## Environment facts (2026-12-16)
@@ -84,6 +84,15 @@ produced fluent substitutions, which is why confirmation is mandatory.
   report `prompt_version: "rules-v1"` and `model: null`.
 - 2026-12-16: Learning history is used only by the ranking rules; it is not
   sent to Gemini.
+- 2026-12-16: Each exercise lists `available_requests`, the learner controls
+  that would change something right now. The UI shows only those, so no
+  control is decorative.
+- 2026-12-16: At the HINT step the model answer is hidden in the feedback
+  view; the learner sees the hint and frame, not the sentence to copy.
+- 2026-12-16: Provider retries run inside a total budget
+  (`PROVIDER_BUDGET_SECONDS`, default 55 s) so the server never keeps
+  retrying after the browser (70 s timeout) has given up.
+- 2026-12-16: Prettier (print width 120) for the frontend.
 
 ## Limitations (running list)
 
@@ -94,6 +103,11 @@ produced fluent substitutions, which is why confirmation is mandatory.
 ## Test results
 
 Actual runs, newest first.
+
+- 2026-12-16 after M5: backend `pytest` 202 passed, `ruff` and `mypy`
+  clean. Frontend `vitest` 72 passed (8 files); `tsc -b`, `eslint` and
+  `prettier --check` clean; `npm run build` succeeded (JS 300.75 kB, gzip
+  93.32 kB). The new UI has not yet been checked in a real browser.
 
 - 2026-12-16 after M4: backend `pytest` 197 passed; `ruff check` clean;
   `mypy --strict` (app) clean. Frontend `tsc -b` and `eslint` clean.
