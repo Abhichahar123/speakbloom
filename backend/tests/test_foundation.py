@@ -1,0 +1,120 @@
+"""Health, configuration, error shape and request-limit behaviour."""
+
+from __future__ import annotations
+
+import asyncio
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from pydantic import SecretStr
+
+from app.errors import AppError, install_error_handlers
+from app.limits import BodySizeLimitMiddleware, ProviderGate, RateLimiter
+from app.main import create_app
+from tests.conftest import make_services, make_settings
+
+
+def test_health_reports_providers_without_secrets() -> None:
+    settings = make_settings(sarvam_api_key=SecretStr("sk-very-secret"))
+    with TestClient(create_app(settings, make_services(settings))) as client:
+        response = client.get("/health")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "ok"
+    assert body["transcription"] == {"name": "sarvam", "model": "saaras:v4", "configured": True}
+    assert body["analysis"]["configured"] is False
+    assert "sk-very-secret" not in response.text
+
+
+def test_blank_keys_count_as_missing_and_origins_split() -> None:
+    settings = make_settings(
+        gemini_api_key="  ", cors_allowed_origins="https://a.example, https://b.example"
+    )
+    assert settings.gemini_api_key is None
+    assert settings.analysis_configured is False
+    assert settings.cors_allowed_origins == ["https://a.example", "https://b.example"]
+
+
+def test_unknown_route_uses_standard_error_shape(client: TestClient) -> None:
+    response = client.get("/api/nope")
+    assert response.status_code == 404
+    assert response.json() == {
+        "error": {"code": "not_found", "message": "Not found.", "retryable": False}
+    }
+
+
+def test_cors_allows_only_configured_origins() -> None:
+    settings = make_settings(cors_allowed_origins="https://app.example")
+    with TestClient(create_app(settings, make_services(settings))) as client:
+        allowed = client.get("/health", headers={"Origin": "https://app.example"})
+        denied = client.get("/health", headers={"Origin": "https://evil.example"})
+    assert allowed.headers.get("access-control-allow-origin") == "https://app.example"
+    assert "access-control-allow-origin" not in denied.headers
+
+
+def _echo_app(limit: int) -> FastAPI:
+    app = FastAPI()
+    install_error_handlers(app)
+
+    @app.post("/echo")
+    async def echo(payload: dict[str, str]) -> dict[str, int]:
+        return {"size": len(payload.get("text", ""))}
+
+    app.add_middleware(
+        BodySizeLimitMiddleware,
+        default_limit=limit,
+        upload_limit=limit * 10,
+        upload_paths=frozenset({"/upload"}),
+    )
+    return app
+
+
+def test_body_limit_rejects_declared_and_streamed_oversize() -> None:
+    client = TestClient(_echo_app(limit=200))
+    assert client.post("/echo", json={"text": "x" * 50}).status_code == 200
+
+    too_big = client.post("/echo", json={"text": "x" * 500})
+    assert too_big.status_code == 413
+    assert too_big.json()["error"]["code"] == "payload_too_large"
+
+    # No Content-Length header: the middleware must still count streamed bytes.
+    def chunks():  # type: ignore[no-untyped-def]
+        yield b'{"text": "'
+        for _ in range(10):
+            yield b"x" * 50
+        yield b'"}'
+
+    streamed = client.post("/echo", content=chunks(), headers={"content-type": "application/json"})
+    assert streamed.status_code == 413
+
+
+def test_rate_limiter_window_and_reset() -> None:
+    limiter = RateLimiter(per_minute=2)
+    limiter.check("a", now=0.0)
+    limiter.check("a", now=1.0)
+    with pytest.raises(AppError) as exc:
+        limiter.check("a", now=2.0)
+    assert exc.value.code == "rate_limited" and exc.value.status_code == 429
+    limiter.check("b", now=2.0)  # other clients unaffected
+    limiter.check("a", now=61.5)  # window has slid past the first hit
+
+
+def test_rate_limiter_bounds_tracked_clients() -> None:
+    limiter = RateLimiter(per_minute=5, max_clients=3)
+    for key in "abcde":
+        limiter.check(key, now=0.0)
+    assert len(limiter._hits) == 3
+
+
+def test_provider_gate_times_out_when_saturated() -> None:
+    async def scenario() -> str:
+        gate = ProviderGate(max_concurrent=1, queue_timeout_seconds=0.01)
+        async with gate.slot():
+            try:
+                async with gate.slot():
+                    return "entered"
+            except AppError as error:
+                return error.code
+
+    assert asyncio.run(scenario()) == "server_busy"
