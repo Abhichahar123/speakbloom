@@ -9,6 +9,8 @@ import type {
   EvaluateRequest,
   EvaluateResponse,
   HealthResponse,
+  LessonRequest,
+  LessonResponse,
   TranscribeResponse,
 } from "../types/api";
 
@@ -136,6 +138,8 @@ export const api = {
   evaluate: (payload: EvaluateRequest, signal?: AbortSignal) =>
     postJson<EvaluateResponse>("/api/evaluate", payload, signal),
 
+  lesson: (payload: LessonRequest, signal?: AbortSignal) =>
+    postJson<LessonResponse>("/api/coach/lesson", payload, signal),
   adjust: (payload: AdjustRequest, signal?: AbortSignal) =>
     postJson<AdjustResponse>("/api/coach/adjust", payload, signal),
 

@@ -76,7 +76,8 @@ ANALYSIS_SCHEMA = gemini_schema(AnalysisOutput)
 
 
 class AnalysisProvider(Protocol):
-    model: str
+    @property
+    def model(self) -> str: ...
 
     async def analyze(self, *, question: str, transcript: str) -> Any: ...
 
