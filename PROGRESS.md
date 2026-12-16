@@ -7,11 +7,11 @@ Read with `ASSIGNMENT.md` and `PLAN.md`. Only verified facts go here.
 | Milestone | Status |
 | --- | --- |
 | M0 Research and planning | ✅ done |
-| M1 Setup and API contracts | ⏳ next |
-| M2 Audio and transcription | ⬜ |
-| M3 Analysis and evidence | ⬜ |
-| M4 Coaching engine and evaluation | ⬜ |
-| M5 Memory and frontend | ⬜ |
+| M1 Setup and API contracts | ✅ done |
+| M2 Audio and transcription | ✅ done |
+| M3 Analysis and evidence | ✅ done (live Gemini unverified) |
+| M4 Coaching engine and evaluation | ✅ done |
+| M5 Memory and frontend | ⏳ next |
 | M6 Demo and integration tests | ⬜ |
 | M7 Review, docs, deployment | ⬜ |
 
@@ -73,6 +73,17 @@ produced fluent substitutions, which is why confirmation is mandatory.
 - 2026-12-16: Recorder auto-stops at 29.5 s; backend rejects > 30.0 s.
 - 2026-12-16: Explanations generated in all three languages in one call so
   that switching language never changes the lesson.
+- 2026-12-16: "Challenge me" locks the assistance level: on difficulty the
+  engine offers help instead of imposing it. "One step at a time" adapts
+  automatically.
+- 2026-12-16: Analysis returns every validated improvement ranked, plus the
+  active ids for each depth, so switching depth needs no new AI call.
+  `POST /api/coach/lesson` starts a lesson on another improvement.
+- 2026-12-16: Some practice attempts are decided by rules alone (exact
+  repeat at GUIDED/HINT, copy at INDEPENDENT, unchanged original). These
+  report `prompt_version: "rules-v1"` and `model: null`.
+- 2026-12-16: Learning history is used only by the ranking rules; it is not
+  sent to Gemini.
 
 ## Limitations (running list)
 
@@ -82,4 +93,14 @@ produced fluent substitutions, which is why confirmation is mandatory.
 
 ## Test results
 
-None yet.
+Actual runs, newest first.
+
+- 2026-12-16 after M4: backend `pytest` 197 passed; `ruff check` clean;
+  `mypy --strict` (app) clean. Frontend `tsc -b` and `eslint` clean.
+  A deliberate mutation (treating `uncertain` as `needs_help`) made 4 policy
+  tests fail, confirming they guard that rule.
+- 2026-12-16 after M2: backend 45 passed; frontend vitest 33 passed; live
+  `/api/transcribe` through Sarvam returned the codemix transcript for
+  both scenario recordings (synthetic audio); real-browser recording via
+  Playwright with a fake microphone produced a webm/opus upload that Sarvam
+  transcribed.
