@@ -101,7 +101,10 @@ export interface Exercise {
   frame: string | null;
   question: string | null;
   hint: LocalizedText | null;
+  /** Another sentence using the pattern, shown when the learner asks for one. */
+  example: string | null;
   pattern: string;
+  /** English text the learner may play with speech synthesis at this level. */
   speakable: string[];
 }
 
@@ -113,7 +116,9 @@ export interface Lesson {
   level: AssistanceLevel;
   simplified: boolean;
   example_index: number;
+  /** The learner chose "Challenge me": struggling then offers help instead of adding it. */
   level_locked: boolean;
+  hint_shown: boolean;
   attempts: number;
   consecutive_needs_help: number;
   consecutive_uncertain: number;
@@ -154,6 +159,12 @@ export interface AnalyzeRequest {
   demo_fixture_id: string | null;
 }
 
+/** Which ranked improvements are active for each feedback depth. */
+export interface ActiveSelection {
+  gentle: string[];
+  detailed: string[];
+}
+
 export interface AnalyzeResponse {
   source: ResultSource;
   prompt_version: string;
@@ -162,8 +173,11 @@ export interface AnalyzeResponse {
   clarification: LocalizedText | null;
   intent_summary: string | null;
   successes: Success[];
+  /** Every validated improvement, ranked by the coaching engine (most useful first). */
   improvements: Improvement[];
+  active_improvement_ids: ActiveSelection;
   deferred_count: number;
+  /** AI suggestions dropped because they failed evidence or semantic checks. */
   rejected_count: number;
   lesson: Lesson | null;
 }
@@ -211,6 +225,15 @@ export interface EvaluateResponse {
   lesson: Lesson;
   skill_state: SkillState;
   next_step: NextStep;
+}
+
+export interface LessonRequest {
+  improvement: Improvement;
+  preferences: Preferences;
+}
+
+export interface LessonResponse {
+  lesson: Lesson;
 }
 
 export interface AdjustRequest {

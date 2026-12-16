@@ -145,6 +145,8 @@ class Exercise(StrictModel):
     frame: ShortText | None = None
     question: ShortText | None = None
     hint: LocalizedText | None = None
+    example: ShortText | None = None
+    """Another sentence using the pattern, shown when the learner asks for one."""
     pattern: ShortText
     speakable: list[ShortText] = Field(default_factory=list, max_length=6)
     """English text the learner may play with speech synthesis at this level."""
@@ -162,6 +164,8 @@ class Lesson(StrictModel):
     simplified: bool = False
     example_index: int = Field(default=0, ge=0, le=10)
     level_locked: bool = False
+    """The learner chose "Challenge me": struggling then offers help instead of adding it."""
+    hint_shown: bool = False
     attempts: int = Field(default=0, ge=0, le=100)
     consecutive_needs_help: int = Field(default=0, ge=0, le=100)
     consecutive_uncertain: int = Field(default=0, ge=0, le=100)
@@ -209,6 +213,14 @@ class AnalyzeRequest(StrictModel):
     demo_fixture_id: FixtureId | None = None
 
 
+class ActiveSelection(StrictModel):
+    """Which ranked improvements are active for each feedback depth, so the learner can
+    switch depth without another AI call."""
+
+    gentle: list[str] = Field(max_length=1)
+    detailed: list[str] = Field(max_length=3)
+
+
 class AnalyzeResponse(StrictModel):
     source: ResultSource
     prompt_version: str
@@ -218,8 +230,10 @@ class AnalyzeResponse(StrictModel):
     intent_summary: str | None = None
     successes: list[Success]
     improvements: list[Improvement]
-    """Active improvements chosen by the engine (1 for gentle, up to 3 for detailed)."""
+    """Every validated improvement, ranked by the coaching engine (most useful first)."""
+    active_improvement_ids: ActiveSelection
     deferred_count: int = Field(ge=0)
+    """Validated improvements beyond the active ones for the requested depth."""
     rejected_count: int = Field(ge=0)
     """AI suggestions dropped because they failed evidence or semantic checks."""
     lesson: Lesson | None
@@ -270,6 +284,17 @@ class EvaluateResponse(StrictModel):
     lesson: Lesson
     skill_state: SkillState
     next_step: NextStep
+
+
+class LessonRequest(StrictModel):
+    """Start a lesson on another improvement from the same analysis."""
+
+    improvement: Improvement
+    preferences: Preferences
+
+
+class LessonResponse(StrictModel):
+    lesson: Lesson
 
 
 class AdjustRequest(StrictModel):

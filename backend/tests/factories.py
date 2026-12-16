@@ -101,3 +101,32 @@ def raw_analysis(**overrides: Any) -> dict[str, Any]:
     }
     output.update(overrides)
     return output
+
+
+def grounded_improvement(raw: dict[str, Any] | None = None, transcript: str = SCENARIO_A) -> Any:
+    """An Improvement that went through the real validator."""
+    from app.coaching.validation import validate_analysis
+
+    result = validate_analysis(
+        raw_analysis(communication_successes=[], improvements=[raw or raw_improvement()]),
+        transcript,
+    )
+    assert result.improvements, dict(result.rejected)
+    return result.improvements[0]
+
+
+def natural_improvement() -> dict[str, Any]:
+    return raw_improvement(
+        source_phrase="I completed my graduation last year",
+        category="natural_expression",
+        meaning_impact="minor",
+        skill_id="educational_background",
+        improved_expression="I graduated last year.",
+        alternative_expressions=["I finished my degree last year."],
+        reusable_pattern="I graduated ____.",
+        pattern_chunks=["I graduated", "last year."],
+        hint_frame="I ___ last year.",
+        hint=raw_text("Try one verb that means 'completed my graduation'."),
+        new_context_question="When did your brother finish school?",
+        new_context_example="He graduated in 2022.",
+    )

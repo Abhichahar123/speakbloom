@@ -157,7 +157,7 @@ def _success(item: Any, transcript: str, repaired: Counter[str]) -> Success:
     return Success(
         source_phrase=transcript[span.start : span.end],
         span=span,
-        message=_fix_localized(raw.message, repaired),
+        message=fix_localized(raw.message, repaired),
     )
 
 
@@ -190,7 +190,7 @@ def _improvement(item: Any, transcript: str, number: int, repaired: Counter[str]
     pattern = _pattern(raw.reusable_pattern, improved, repaired)
     chunks = _chunks(raw.pattern_chunks, improved, repaired)
     hint_frame = _hint_frame(raw.hint_frame, improved, repaired)
-    hint = _fix_localized(raw.hint, repaired)
+    hint = fix_localized(raw.hint, repaired)
     if _reveals(hint, improved):
         repaired["hint_gave_answer"] += 1
         hint = copy.HINT_WITH_FRAME if hint_frame else copy.hint_with_pattern(pattern)
@@ -206,7 +206,7 @@ def _improvement(item: Any, transcript: str, number: int, repaired: Counter[str]
         alternative_expressions=alternatives,
         reusable_pattern=pattern,
         pattern_chunks=chunks,
-        explanation=_fix_localized(raw.explanation, repaired),
+        explanation=fix_localized(raw.explanation, repaired),
         hint=hint,
         hint_frame=hint_frame,
         new_context_question=raw.new_context_question,
@@ -283,12 +283,13 @@ def _reveals(hint: LocalizedText, improved: str) -> bool:
     return any(find_phrase(t, improved) is not None for t in (hint.en, hint.hi, hint.hinglish))
 
 
-def _fix_localized(raw: RawText, repaired: Counter[str]) -> LocalizedText:
+def fix_localized(raw: RawText, repaired: Counter[str] | None = None) -> LocalizedText:
     hindi = raw.hi
     if not has_devanagari(hindi):
         # The model wrote Roman script where Devanagari was asked for; the
         # Hinglish version is the honest stand-in.
-        repaired["hindi_script"] += 1
+        if repaired is not None:
+            repaired["hindi_script"] += 1
         hindi = raw.hinglish
     return LocalizedText(en=raw.en, hi=hindi, hinglish=raw.hinglish)
 
@@ -297,7 +298,7 @@ def _localized(value: Any, repaired: Counter[str]) -> LocalizedText | None:
     if value is None:
         return None
     try:
-        return _fix_localized(RawText.model_validate(value), repaired)
+        return fix_localized(RawText.model_validate(value), repaired)
     except ValidationError:
         return None
 
