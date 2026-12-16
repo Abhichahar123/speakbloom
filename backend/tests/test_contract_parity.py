@@ -54,8 +54,10 @@ def _python_models() -> dict[str, set[str]]:
     return {
         name: set(value.model_fields)
         for name, value in vars(schemas).items()
-        if isinstance(value, type) and issubclass(value, BaseModel)
-        and value.__module__ == schemas.__name__ and name != "StrictModel"
+        if isinstance(value, type)
+        and issubclass(value, BaseModel)
+        and value.__module__ == schemas.__name__
+        and name != "StrictModel"
     }
 
 

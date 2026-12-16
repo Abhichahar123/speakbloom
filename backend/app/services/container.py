@@ -8,6 +8,7 @@ import httpx
 
 from app.config import Settings
 from app.limits import ProviderGate, RateLimiter
+from app.services.transcription import SarvamTranscriber, Transcriber
 
 
 @dataclass
@@ -15,14 +16,17 @@ class Services:
     settings: Settings
     rate_limiter: RateLimiter
     gate: ProviderGate
+    transcriber: Transcriber | None = None
 
 
 def build_services(settings: Settings, client: httpx.AsyncClient) -> Services:
-    del client  # providers that need it are added in later milestones
     return Services(
         settings=settings,
         rate_limiter=RateLimiter(settings.rate_limit_per_minute),
         gate=ProviderGate(
             settings.max_concurrent_provider_calls, settings.provider_queue_timeout_seconds
+        ),
+        transcriber=(
+            SarvamTranscriber(client, settings) if settings.transcription_configured else None
         ),
     )

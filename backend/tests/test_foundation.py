@@ -17,7 +17,8 @@ from tests.conftest import make_services, make_settings
 
 def test_health_reports_providers_without_secrets() -> None:
     settings = make_settings(sarvam_api_key=SecretStr("sk-very-secret"))
-    with TestClient(create_app(settings, make_services(settings))) as client:
+    # Real service wiring (no injected fakes): the key builds a Sarvam transcriber.
+    with TestClient(create_app(settings)) as client:
         response = client.get("/health")
     assert response.status_code == 200
     body = response.json()
