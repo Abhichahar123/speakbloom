@@ -13,7 +13,7 @@ Read with `ASSIGNMENT.md` and `PLAN.md`. Only verified facts go here.
 | M4 Coaching engine and evaluation | ✅ done |
 | M5 Memory and frontend | ✅ done |
 | M6 Demo and integration tests | ✅ done |
-| M7 Review, docs, deployment | ⏳ next |
+| M7 Review, docs, deployment | ✅ done (Docker image not built: see below) |
 
 ## Environment facts (2026-12-16)
 
@@ -108,6 +108,14 @@ produced fluent substitutions, which is why confirmation is mandatory.
 
 ## Limitations (running list)
 
+- Docker image not built in this sandbox: Docker Hub returned 429 for
+  anonymous pulls, ECR Public returned 429 and serves layers from a host
+  this network blocks, and ghcr.io layers are blocked too. The runtime
+  stage was reproduced outside Docker (frozen `--no-dev` install, `/app`
+  layout, the exact `CMD`, the `HEALTHCHECK` command): UI, health and demos
+  served, missing keys gave friendly errors. The Node build stage ran only
+  as the same `npm ci` / `npm run build` on the host.
+
 - Live Gemini integration unverified (no key in this session). Demo
   fixtures were written by hand, not recorded from Gemini.
 - STT check used synthetic audio, not real learners.
@@ -116,6 +124,13 @@ produced fluent substitutions, which is why confirmation is mandatory.
 ## Test results
 
 Actual runs, newest first.
+
+- 2026-12-16 after M7 (README, Dockerfile, `.env.example`): backend
+  `pytest` 218 passed; `ruff`, `ruff format --check`, `mypy` clean.
+  Frontend `vitest` 75 passed; typecheck and lint exit 0; `prettier
+  --check` clean; build succeeded (JS 300.66 kB, gzip 93.37 kB). Secret
+  scan of tracked and to-be-committed files: no keys, no recordings, no
+  `.env`, no build output.
 
 - 2026-12-16 after M6: backend `pytest` 218 passed; `ruff`, `ruff format
   --check` and `mypy` (app) clean. Frontend `vitest` 75 passed (8 files);
