@@ -144,8 +144,9 @@ export function Welcome({
             <Chip tone="amber">Scripted, not live AI</Chip>
           </div>
           <p className="text-sm text-ink-soft">
-            Two learners, scripted answers, and AI responses recorded in advance. The coaching engine and the checks on
-            every AI answer run for real, so you can see how help adapts across tries. No microphone or AI key needed.
+            Two learners with scripted answers. The AI&apos;s part is played by stand-in responses we wrote by hand in
+            the AI&apos;s output format; no AI model produced them. The coaching engine and the checks on every AI
+            answer run for real, so you can see how help adapts across tries. No microphone or AI key needed.
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             {demos.map((scenario) => (

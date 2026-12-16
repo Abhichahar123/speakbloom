@@ -246,7 +246,7 @@ export default function App() {
           <div className="mx-auto flex max-w-2xl flex-wrap items-center gap-x-3 gap-y-1 text-sm">
             <FlaskConical aria-hidden className="size-4 shrink-0" />
             <span className="font-semibold">Demo journey: {session.mode.scenario.title}.</span>
-            <span>Scripted answers and pre-recorded AI responses, not live AI. Nothing is saved.</span>
+            <span>Scripted answers and hand-written stand-ins for the AI, not live AI. Nothing is saved.</span>
           </div>
         </div>
       )}
