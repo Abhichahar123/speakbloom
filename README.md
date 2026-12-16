@@ -32,7 +32,12 @@ What was verified in this build, and what was not. Details are in [`PROGRESS.md`
 
 ## Quick start: the demo journeys (no keys needed)
 
-Needs Python 3.11+ with [uv](https://docs.astral.sh/uv/), Node 22 and (optionally) ffmpeg.
+**Windows:** install Node.js 22 or newer from https://nodejs.org, then double-click `start.bat`. It
+installs uv if needed, installs the packages, builds the website, starts the server and opens
+http://localhost:8000. Keep its window open while you use the app.
+
+**Any system:** needs Python 3.11+ with [uv](https://docs.astral.sh/uv/), Node 22 and (optionally)
+ffmpeg.
 
 ```bash
 cd frontend && npm ci && npm run build && cd ..
