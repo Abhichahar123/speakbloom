@@ -1,0 +1,79 @@
+import { Info, LoaderCircle, RotateCcw } from "lucide-react";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
+
+type Variant = "primary" | "secondary" | "ghost" | "teal";
+
+const VARIANTS: Record<Variant, string> = {
+  primary:
+    "bg-lavender-600 text-white hover:bg-lavender-700 active:bg-lavender-800 disabled:bg-lavender-200 disabled:text-lavender-700",
+  teal: "bg-teal-600 text-white hover:bg-teal-700 disabled:bg-teal-100 disabled:text-teal-700",
+  secondary:
+    "bg-surface text-ink border border-line hover:border-lavender-200 hover:bg-lavender-50 disabled:opacity-60",
+  ghost: "text-lavender-700 hover:bg-lavender-50 disabled:opacity-60",
+};
+
+export function Button({
+  variant = "primary",
+  busy = false,
+  icon,
+  children,
+  className = "",
+  disabled,
+  ...rest
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: Variant;
+  busy?: boolean;
+  icon?: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-base font-medium transition-colors disabled:cursor-not-allowed ${VARIANTS[variant]} ${className}`}
+      disabled={disabled || busy}
+      aria-busy={busy || undefined}
+      {...rest}
+    >
+      {busy ? <LoaderCircle aria-hidden className="size-5 animate-spin" /> : icon}
+      {children}
+    </button>
+  );
+}
+
+/** Gentle notice for problems. Amber, never red: a hiccup is not a mistake. */
+export function Notice({
+  children,
+  onRetry,
+  retryLabel = "Try again",
+  tone = "amber",
+}: {
+  children: ReactNode;
+  onRetry?: () => void;
+  retryLabel?: string;
+  tone?: "amber" | "lavender";
+}) {
+  const colors =
+    tone === "amber"
+      ? "bg-amber-50 border-amber-100 text-amber-700"
+      : "bg-lavender-50 border-lavender-100 text-lavender-800";
+  return (
+    <div role="status" className={`flex flex-col gap-3 rounded-2xl border p-4 ${colors}`}>
+      <div className="flex gap-3">
+        <Info aria-hidden className="mt-0.5 size-5 shrink-0" />
+        <div className="text-[0.95rem] leading-relaxed">{children}</div>
+      </div>
+      {onRetry && (
+        <Button variant="secondary" icon={<RotateCcw aria-hidden className="size-4" />} onClick={onRetry} className="self-start">
+          {retryLabel}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <section className={`rounded-3xl bg-surface p-5 shadow-[0_1px_2px_rgb(43_42_51/0.06)] sm:p-6 ${className}`}>{children}</section>;
+}
+
+export function Eyebrow({ children }: { children: ReactNode }) {
+  return <p className="text-sm font-medium uppercase tracking-wide text-teal-700">{children}</p>;
+}
