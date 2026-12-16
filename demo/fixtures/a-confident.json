@@ -1,0 +1,205 @@
+{
+  "about": "Demo fixture. Each 'output' is a hand-written stand-in for one Gemini response, in the exact JSON shape the model is asked to return. It is not recorded model output. The server runs the real evidence validator and coaching engine on it and labels every response source=demo_fixture. A fixture is served only for its exact scripted transcript.",
+  "scenario": {
+    "id": "confident",
+    "title": "Confident learner",
+    "description": "Answers in English with one grammar slip. Shows the real error separated from optional phrasing, a hint instead of the answer, self-correction, and a new question answered independently.",
+    "preferences": {
+      "feedback_depth": "detailed",
+      "explanation_language": "en"
+    },
+    "question": "Tell me about yourself.",
+    "initial_transcript": "Hello, my name is Priya. I am belong to Delhi. I completed my graduation last year. I am interested in software development.",
+    "analysis_fixture_id": "confident-analysis",
+    "attempts": [
+      {
+        "label": "Correct it with the hint",
+        "transcript": "I belong to Delhi.",
+        "fixture_id": "confident-belong-1",
+        "skill_id": "describing_location"
+      },
+      {
+        "label": "Answer a new question",
+        "transcript": "My best friend belongs to Lucknow, but we studied together in Delhi.",
+        "fixture_id": "confident-belong-2",
+        "skill_id": "describing_location"
+      },
+      {
+        "label": "Try the shorter phrasing",
+        "transcript": "I graduated last year.",
+        "fixture_id": "confident-graduated-1",
+        "skill_id": "educational_background"
+      },
+      {
+        "label": "Answer a new question",
+        "transcript": "My best friend graduated in 2024.",
+        "fixture_id": "confident-graduated-2",
+        "skill_id": "educational_background"
+      }
+    ]
+  },
+  "analysis": {
+    "fixture_id": "confident-analysis",
+    "transcript": "Hello, my name is Priya. I am belong to Delhi. I completed my graduation last year. I am interested in software development.",
+    "output": {
+      "transcript_clarity": "clear",
+      "clarification_request": null,
+      "intent_summary": "The learner introduces themself: their name, that they are from Delhi, that they graduated last year, and that they are interested in software development.",
+      "communication_successes": [
+        {
+          "source_phrase": "my name is Priya",
+          "message": {
+            "en": "You opened with a complete, correct sentence: “my name is Priya”.",
+            "hi": "आपने एक पूरे और सही वाक्य से शुरुआत की: “my name is Priya”।",
+            "hinglish": "Aapne ek poore aur sahi sentence se shuruaat ki: “my name is Priya”."
+          }
+        },
+        {
+          "source_phrase": "I completed my graduation last year",
+          "message": {
+            "en": "You said when you finished your studies, with a clear time: “last year”.",
+            "hi": "आपने बताया कि आपकी पढ़ाई कब पूरी हुई, और समय साफ़ बताया: “last year”।",
+            "hinglish": "Aapne bataya ki aapki padhai kab poori hui, aur time saaf bataya: “last year”."
+          }
+        },
+        {
+          "source_phrase": "I am interested in software development",
+          "message": {
+            "en": "You named your interest with the right words: “interested in”.",
+            "hi": "आपने अपनी रुचि सही शब्दों में बताई: “interested in”।",
+            "hinglish": "Aapne apna interest sahi words mein bataya: “interested in”."
+          }
+        }
+      ],
+      "improvements": [
+        {
+          "source_phrase": "I am belong to Delhi",
+          "category": "grammar",
+          "meaning_impact": "noticeable",
+          "skill_id": "describing_location",
+          "improved_expression": "I belong to Delhi.",
+          "alternative_expressions": [
+            "I'm from Delhi.",
+            "I come from Delhi."
+          ],
+          "reusable_pattern": "I belong to ____.",
+          "pattern_chunks": [
+            "I belong",
+            "to Delhi."
+          ],
+          "explanation": {
+            "en": "'Belong' is already a verb, so it doesn't take 'am' in front of it. Say 'I belong to Delhi', or simply 'I'm from Delhi'.",
+            "hi": "'Belong' खुद एक क्रिया (verb) है, इसलिए इसके पहले 'am' नहीं लगता। 'I belong to Delhi' कहिए, या सीधे 'I'm from Delhi'।",
+            "hinglish": "'Belong' khud ek verb hai, isliye iske pehle 'am' nahi lagta. 'I belong to Delhi' kahiye, ya seedha 'I'm from Delhi'."
+          },
+          "hint": {
+            "en": "'Belong' is already an action word. Does it need 'am' in front of it?",
+            "hi": "'Belong' पहले से एक काम बताने वाला शब्द है। क्या इसके पहले 'am' चाहिए?",
+            "hinglish": "'Belong' pehle se ek action word hai. Kya iske pehle 'am' chahiye?"
+          },
+          "hint_frame": "I ___ to Delhi.",
+          "new_context_question": "Where is your best friend from?",
+          "new_context_example": "My best friend belongs to Jaipur."
+        },
+        {
+          "source_phrase": "I completed my graduation last year",
+          "category": "natural_expression",
+          "meaning_impact": "minor",
+          "skill_id": "educational_background",
+          "improved_expression": "I graduated last year.",
+          "alternative_expressions": [
+            "I finished my degree last year."
+          ],
+          "reusable_pattern": "I graduated ____.",
+          "pattern_chunks": [
+            "I graduated",
+            "last year."
+          ],
+          "explanation": {
+            "en": "Your sentence is correct. This is optional: 'graduate' is also a verb, so 'I graduated last year' says the same thing in fewer words.",
+            "hi": "आपका वाक्य सही है। यह सिर्फ़ एक विकल्प है: 'graduate' भी एक क्रिया है, इसलिए 'I graduated last year' कम शब्दों में वही बात कहता है।",
+            "hinglish": "Aapka sentence sahi hai. Yeh sirf ek option hai: 'graduate' bhi ek verb hai, isliye 'I graduated last year' kam words mein wahi baat kehta hai."
+          },
+          "hint": {
+            "en": "Turn 'graduation' into an action word.",
+            "hi": "'graduation' को काम बताने वाले शब्द (verb) में बदलिए।",
+            "hinglish": "'graduation' ko action word (verb) mein badliye."
+          },
+          "hint_frame": "I ___ last year.",
+          "new_context_question": "When did your best friend finish college?",
+          "new_context_example": "My best friend graduated in 2023."
+        }
+      ]
+    }
+  },
+  "evaluations": [
+    {
+      "fixture_id": "confident-belong-1",
+      "skill_id": "describing_location",
+      "attempt_transcript": "I belong to Delhi.",
+      "output": {
+        "target_used": "yes",
+        "evidence_phrase": "I belong to Delhi",
+        "answers_question": true,
+        "uses_hindi_for_target": false,
+        "transcript_clarity": "clear",
+        "feedback": {
+          "en": "You dropped the extra 'am': “I belong to Delhi.”",
+          "hi": "आपने अतिरिक्त 'am' हटा दिया: “I belong to Delhi.”",
+          "hinglish": "Aapne extra 'am' hata diya: “I belong to Delhi.”"
+        }
+      }
+    },
+    {
+      "fixture_id": "confident-belong-2",
+      "skill_id": "describing_location",
+      "attempt_transcript": "My best friend belongs to Lucknow, but we studied together in Delhi.",
+      "output": {
+        "target_used": "yes",
+        "evidence_phrase": "My best friend belongs to Lucknow",
+        "answers_question": true,
+        "uses_hindi_for_target": false,
+        "transcript_clarity": "clear",
+        "feedback": {
+          "en": "You used the pattern for someone else, and changed 'belong' to 'belongs' for your friend: “My best friend belongs to Lucknow”.",
+          "hi": "आपने यह पैटर्न किसी और के लिए इस्तेमाल किया, और दोस्त के लिए 'belong' को 'belongs' किया: “My best friend belongs to Lucknow”।",
+          "hinglish": "Aapne yeh pattern kisi aur ke liye use kiya, aur dost ke liye 'belong' ko 'belongs' kiya: “My best friend belongs to Lucknow”."
+        }
+      }
+    },
+    {
+      "fixture_id": "confident-graduated-1",
+      "skill_id": "educational_background",
+      "attempt_transcript": "I graduated last year.",
+      "output": {
+        "target_used": "yes",
+        "evidence_phrase": "I graduated last year",
+        "answers_question": true,
+        "uses_hindi_for_target": false,
+        "transcript_clarity": "clear",
+        "feedback": {
+          "en": "You said it in fewer words: “I graduated last year.”",
+          "hi": "आपने वही बात कम शब्दों में कही: “I graduated last year.”",
+          "hinglish": "Aapne wahi baat kam words mein kahi: “I graduated last year.”"
+        }
+      }
+    },
+    {
+      "fixture_id": "confident-graduated-2",
+      "skill_id": "educational_background",
+      "attempt_transcript": "My best friend graduated in 2024.",
+      "output": {
+        "target_used": "yes",
+        "evidence_phrase": "My best friend graduated in 2024",
+        "answers_question": true,
+        "uses_hindi_for_target": false,
+        "transcript_clarity": "clear",
+        "feedback": {
+          "en": "You used 'graduated' with a new person and a new year: “My best friend graduated in 2024”.",
+          "hi": "आपने 'graduated' को नए व्यक्ति और नए साल के साथ इस्तेमाल किया: “My best friend graduated in 2024”।",
+          "hinglish": "Aapne 'graduated' ko naye person aur naye saal ke saath use kiya: “My best friend graduated in 2024”."
+        }
+      }
+    }
+  ]
+}

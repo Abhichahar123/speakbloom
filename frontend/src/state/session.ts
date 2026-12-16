@@ -1,5 +1,6 @@
 import type {
   AnalyzeResponse,
+  DemoAttempt,
   DemoScenario,
   EvaluateResponse,
   Improvement,
@@ -48,8 +49,8 @@ export interface SessionState {
   finishedIds: string[];
   /** Skill history for this session. Live sessions start from saved memory; demos start empty. */
   skills: Partial<Record<SkillId, SkillState>>;
-  /** Next scripted attempt in a demo. */
-  demoAttemptIndex: number;
+  /** Scripted demo attempts already checked, by fixture id. */
+  demoUsed: string[];
 }
 
 export type SessionAction =
@@ -96,7 +97,7 @@ export function initialSession(preferences: Preferences | null = null): SessionS
     lesson: null,
     finishedIds: [],
     skills: {},
-    demoAttemptIndex: 0,
+    demoUsed: [],
   };
 }
 
@@ -193,7 +194,8 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
       const { result } = action;
       const finished = result.lesson.status !== "active";
       const improvementId = result.lesson.improvement.id;
-      const scripted = state.phase.attempt.stage === "review" && state.phase.attempt.scripted;
+      const scripted =
+        state.phase.attempt.stage === "review" && state.phase.attempt.scripted ? nextScriptedAttempt(state) : null;
       return {
         ...state,
         lesson: result.lesson,
@@ -202,7 +204,7 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
           finished && !state.finishedIds.includes(improvementId)
             ? [...state.finishedIds, improvementId]
             : state.finishedIds,
-        demoAttemptIndex: scripted ? state.demoAttemptIndex + 1 : state.demoAttemptIndex,
+        demoUsed: scripted ? [...state.demoUsed, scripted.fixture_id] : state.demoUsed,
         phase: { step: "practice", attempt: { stage: "result", result, previous: state.lesson } },
       };
     }
@@ -245,9 +247,16 @@ export function nextImprovement(state: SessionState): { improvement: Improvement
   return saved ? { improvement: saved, fromSaved: true } : null;
 }
 
-export function nextScriptedAttempt(state: SessionState) {
-  if (state.mode.kind !== "demo") return null;
-  return state.mode.scenario.attempts[state.demoAttemptIndex] ?? null;
+/** The next unused scripted attempt for the active lesson's skill, so learner controls or moving to another
+ * improvement never pair an attempt with the wrong lesson. */
+export function nextScriptedAttempt(state: SessionState): DemoAttempt | null {
+  if (state.mode.kind !== "demo" || !state.lesson) return null;
+  const skill = state.lesson.improvement.skill_id;
+  return (
+    state.mode.scenario.attempts.find(
+      (attempt) => attempt.skill_id === skill && !state.demoUsed.includes(attempt.fixture_id),
+    ) ?? null
+  );
 }
 
 export type Adaptation = "lessHelp" | "moreHelp" | "chunked" | "same" | "offerHelp" | null;

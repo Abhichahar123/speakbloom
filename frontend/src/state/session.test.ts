@@ -48,8 +48,14 @@ const scenario: DemoScenario = {
   initial_transcript: "Mera naam Priya hai.",
   analysis_fixture_id: "beginner.analysis",
   attempts: [
-    { label: "Still in Hindi", transcript: "Mujhe pasand hai", fixture_id: "beginner.a1" },
-    { label: "In parts", transcript: "I like software development.", fixture_id: "beginner.a2" },
+    {
+      label: "Still in Hindi",
+      transcript: "Mujhe pasand hai",
+      fixture_id: "beginner.a1",
+      skill_id: "describing_location",
+    },
+    { label: "Graduated", transcript: "I graduated.", fixture_id: "beginner.b1", skill_id: "educational_background" },
+    { label: "In parts", transcript: "I belong to Delhi.", fixture_id: "beginner.a2", skill_id: "describing_location" },
   ],
 };
 
@@ -222,7 +228,7 @@ describe("demo sessions", () => {
     expect(run(state, { type: "backToSpeak" })).toBe(state);
   });
 
-  it("advance through scripted attempts", () => {
+  it("advance through the scripted attempts for the active lesson's skill", () => {
     let state = run(initialSession(), {
       type: "begin",
       mode: { kind: "demo", scenario },
@@ -244,6 +250,38 @@ describe("demo sessions", () => {
       result: evaluation({ source: "demo_fixture" }),
     });
     expect(nextScriptedAttempt(state)?.fixture_id).toBe("beginner.a2");
+
+    // Another improvement's lesson gets that skill's script, not the next one in the list.
+    const other = improvement({ id: "imp-2", category: "natural_expression", skill_id: "educational_background" });
+    state = run(state, {
+      type: "lessonStarted",
+      sessionId: state.id,
+      lesson: lesson({ improvement: other, lesson_id: "imp-2-x" }),
+    });
+    expect(nextScriptedAttempt(state)?.fixture_id).toBe("beginner.b1");
+  });
+
+  it("offer no scripted attempt once a skill's script runs out", () => {
+    let state = run(initialSession(), {
+      type: "begin",
+      mode: { kind: "demo", scenario: { ...scenario, attempts: scenario.attempts.slice(0, 1) } },
+      preferences: GENTLE,
+      skills: {},
+    });
+    state = run(
+      state,
+      { type: "analyzed", sessionId: state.id, transcript: scenario.initial_transcript, analysis: analysis() },
+      { type: "startPractice" },
+      { type: "attemptScripted", transcript: "Mujhe pasand hai" },
+    );
+    state = run(state, {
+      type: "evaluated",
+      sessionId: state.id,
+      basedOn: revisionOf(state.lesson!),
+      attempt: "Mujhe pasand hai",
+      result: evaluation({ source: "demo_fixture" }),
+    });
+    expect(nextScriptedAttempt(state)).toBeNull();
   });
 });
 

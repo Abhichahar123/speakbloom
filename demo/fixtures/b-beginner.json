@@ -1,0 +1,265 @@
+{
+  "about": "Demo fixture. Each 'output' is a hand-written stand-in for one Gemini response, in the exact JSON shape the model is asked to return. It is not recorded model output. The server runs the real evidence validator and coaching engine on it and labels every response source=demo_fixture. A fixture is served only for its exact scripted transcript.",
+  "scenario": {
+    "id": "beginner",
+    "title": "Beginner who switches to Hindi",
+    "description": "Answers in a mix of Hindi and English and keeps switching to Hindi while practising. Shows one manageable expression, explanations in Hinglish, listen-and-repeat, and more help in smaller parts when Hindi comes back.",
+    "preferences": {
+      "feedback_depth": "gentle",
+      "explanation_language": "hinglish"
+    },
+    "question": "Tell me about yourself.",
+    "initial_transcript": "Mera naam Priya hai. I am from Delhi. Maine graduation complete kiya hai last year. Mujhe software development pasand hai.",
+    "analysis_fixture_id": "beginner-analysis",
+    "attempts": [
+      {
+        "label": "Say it in Hindi again",
+        "transcript": "Mujhe software development pasand hai.",
+        "fixture_id": "beginner-like-1",
+        "skill_id": "expressing_preferences"
+      },
+      {
+        "label": "Start in English, finish in Hindi",
+        "transcript": "I software development pasand.",
+        "fixture_id": "beginner-like-2",
+        "skill_id": "expressing_preferences"
+      },
+      {
+        "label": "Repeat it in small parts",
+        "transcript": "I like... software development.",
+        "fixture_id": "beginner-like-3",
+        "skill_id": "expressing_preferences"
+      },
+      {
+        "label": "Fill in the missing word",
+        "transcript": "I like software development.",
+        "fixture_id": "beginner-like-4",
+        "skill_id": "expressing_preferences"
+      },
+      {
+        "label": "Answer a new question",
+        "transcript": "I like aloo paratha. Mujhe bahut pasand hai.",
+        "fixture_id": "beginner-like-5",
+        "skill_id": "expressing_preferences"
+      }
+    ]
+  },
+  "analysis": {
+    "fixture_id": "beginner-analysis",
+    "transcript": "Mera naam Priya hai. I am from Delhi. Maine graduation complete kiya hai last year. Mujhe software development pasand hai.",
+    "output": {
+      "transcript_clarity": "clear",
+      "clarification_request": null,
+      "intent_summary": "The learner introduces themself: their name, that they are from Delhi, that they finished their graduation last year, and that they like software development.",
+      "communication_successes": [
+        {
+          "source_phrase": "Mera naam Priya hai",
+          "message": {
+            "en": "You started by introducing yourself, the way a good answer begins.",
+            "hi": "आपने जवाब की शुरुआत अपने परिचय से की, जैसे एक अच्छा जवाब शुरू होता है।",
+            "hinglish": "Aapne jawab ki shuruaat apne introduction se ki, jaise ek accha jawab shuru hota hai."
+          }
+        },
+        {
+          "source_phrase": "I am from Delhi",
+          "message": {
+            "en": "You said where you are from in a complete English sentence: “I am from Delhi”.",
+            "hi": "आपने पूरे अंग्रेज़ी वाक्य में बताया कि आप कहाँ से हैं: “I am from Delhi”।",
+            "hinglish": "Aapne poore English sentence mein bataya ki aap kahan se hain: “I am from Delhi”."
+          }
+        },
+        {
+          "source_phrase": "Maine graduation complete kiya hai last year",
+          "message": {
+            "en": "You shared your education and when you finished it. 'graduation', 'complete' and 'last year' are already English.",
+            "hi": "आपने अपनी पढ़ाई और उसके पूरे होने का समय बताया। 'graduation', 'complete' और 'last year' पहले से अंग्रेज़ी शब्द हैं।",
+            "hinglish": "Aapne apni padhai aur uske poore hone ka time bataya. 'graduation', 'complete' aur 'last year' pehle se English words hain."
+          }
+        },
+        {
+          "source_phrase": "Mujhe software development pasand hai",
+          "message": {
+            "en": "You told me what you enjoy, and the meaning is clear.",
+            "hi": "आपने बताया कि आपको क्या पसंद है, और आपकी बात साफ़ है।",
+            "hinglish": "Aapne bataya ki aapko kya pasand hai, aur aapki baat saaf hai."
+          }
+        }
+      ],
+      "improvements": [
+        {
+          "source_phrase": "Mera naam Priya hai",
+          "category": "language_bridge",
+          "meaning_impact": "noticeable",
+          "skill_id": "self_introduction",
+          "improved_expression": "My name is Priya.",
+          "alternative_expressions": [
+            "I am Priya.",
+            "I'm Priya."
+          ],
+          "reusable_pattern": "My name is ____.",
+          "pattern_chunks": [
+            "My name",
+            "is Priya."
+          ],
+          "explanation": {
+            "en": "'Mera naam ___ hai' becomes 'My name is ___'. 'Mera naam' is 'My name', and 'hai' is 'is'.",
+            "hi": "'मेरा नाम ___ है' को अंग्रेज़ी में 'My name is ___' कहते हैं। 'मेरा नाम' यानी 'My name', और 'है' यानी 'is'।",
+            "hinglish": "'Mera naam ___ hai' ko English mein 'My name is ___' kehte hain. 'Mera naam' matlab 'My name', aur 'hai' matlab 'is'."
+          },
+          "hint": {
+            "en": "'Mera' is 'My'. What comes after it?",
+            "hi": "'मेरा' यानी 'My'। इसके बाद क्या आएगा?",
+            "hinglish": "'Mera' matlab 'My'. Iske baad kya aayega?"
+          },
+          "hint_frame": "My ___ is Priya.",
+          "new_context_question": "What is your best friend's name?",
+          "new_context_example": "My best friend's name is Anjali."
+        },
+        {
+          "source_phrase": "Maine graduation complete kiya hai last year",
+          "category": "language_bridge",
+          "meaning_impact": "noticeable",
+          "skill_id": "educational_background",
+          "improved_expression": "I completed my graduation last year.",
+          "alternative_expressions": [
+            "I graduated last year."
+          ],
+          "reusable_pattern": "I completed ____ last year.",
+          "pattern_chunks": [
+            "I completed",
+            "my graduation",
+            "last year."
+          ],
+          "explanation": {
+            "en": "'Maine ___ complete kiya' becomes 'I completed ___'. In English the action word 'completed' comes straight after 'I'.",
+            "hi": "'मैंने ___ complete किया' को 'I completed ___' कहते हैं। अंग्रेज़ी में काम बताने वाला शब्द 'completed' सीधे 'I' के बाद आता है।",
+            "hinglish": "'Maine ___ complete kiya' ko 'I completed ___' kehte hain. English mein action word 'completed' seedha 'I' ke baad aata hai."
+          },
+          "hint": {
+            "en": "Start with 'I' and put the action word right after it.",
+            "hi": "'I' से शुरू कीजिए और काम बताने वाला शब्द उसके ठीक बाद रखिए।",
+            "hinglish": "'I' se shuru kijiye aur action word uske theek baad rakhiye."
+          },
+          "hint_frame": "I ___ my graduation last year.",
+          "new_context_question": "What did you finish recently?",
+          "new_context_example": "I completed a computer course last month."
+        },
+        {
+          "source_phrase": "Mujhe software development pasand hai",
+          "category": "language_bridge",
+          "meaning_impact": "blocks_meaning",
+          "skill_id": "expressing_preferences",
+          "improved_expression": "I like software development.",
+          "alternative_expressions": [
+            "I enjoy software development."
+          ],
+          "reusable_pattern": "I like ____.",
+          "pattern_chunks": [
+            "I like",
+            "software development."
+          ],
+          "explanation": {
+            "en": "In English, 'Mujhe ___ pasand hai' becomes 'I like ___'. Start with 'I', then 'like', then the thing you like.",
+            "hi": "अंग्रेज़ी में 'मुझे ___ पसंद है' को 'I like ___' कहते हैं। पहले 'I', फिर 'like', फिर वह चीज़ जो आपको पसंद है।",
+            "hinglish": "English mein 'Mujhe ___ pasand hai' ko 'I like ___' kehte hain. Pehle 'I', phir 'like', phir woh cheez jo aapko pasand hai."
+          },
+          "hint": {
+            "en": "Start with 'I'. Which English word means 'pasand hai'?",
+            "hi": "'I' से शुरू कीजिए। 'पसंद है' के लिए अंग्रेज़ी शब्द कौन-सा है?",
+            "hinglish": "'I' se shuru kijiye. 'Pasand hai' ke liye English word kaunsa hai?"
+          },
+          "hint_frame": "I ___ software development.",
+          "new_context_question": "What food do you like?",
+          "new_context_example": "I like dosa."
+        }
+      ]
+    }
+  },
+  "evaluations": [
+    {
+      "fixture_id": "beginner-like-1",
+      "skill_id": "expressing_preferences",
+      "attempt_transcript": "Mujhe software development pasand hai.",
+      "output": {
+        "target_used": "no",
+        "evidence_phrase": null,
+        "answers_question": true,
+        "uses_hindi_for_target": true,
+        "transcript_clarity": "clear",
+        "feedback": {
+          "en": "Your meaning is clear. Let's say the same idea in English, one small part at a time.",
+          "hi": "आपकी बात साफ़ है। अब यही बात अंग्रेज़ी में, एक-एक छोटा हिस्सा करके बोलते हैं।",
+          "hinglish": "Aapki baat saaf hai. Ab yahi baat English mein, ek-ek chhota part karke bolte hain."
+        }
+      }
+    },
+    {
+      "fixture_id": "beginner-like-2",
+      "skill_id": "expressing_preferences",
+      "attempt_transcript": "I software development pasand.",
+      "output": {
+        "target_used": "partly",
+        "evidence_phrase": "I software development",
+        "answers_question": true,
+        "uses_hindi_for_target": true,
+        "transcript_clarity": "clear",
+        "feedback": {
+          "en": "You started in English with 'I'. Now put 'like' right after 'I', where you said 'pasand'.",
+          "hi": "आपने 'I' से अंग्रेज़ी में शुरुआत की। अब 'I' के ठीक बाद 'like' बोलिए, जहाँ आपने 'पसंद' कहा था।",
+          "hinglish": "Aapne 'I' se English mein shuruaat ki. Ab 'I' ke theek baad 'like' boliye, jahan aapne 'pasand' kaha tha."
+        }
+      }
+    },
+    {
+      "fixture_id": "beginner-like-3",
+      "skill_id": "expressing_preferences",
+      "attempt_transcript": "I like... software development.",
+      "output": {
+        "target_used": "yes",
+        "evidence_phrase": "I like... software development",
+        "answers_question": true,
+        "uses_hindi_for_target": false,
+        "transcript_clarity": "clear",
+        "feedback": {
+          "en": "You said both parts in English: “I like... software development.”",
+          "hi": "आपने दोनों हिस्से अंग्रेज़ी में बोले: “I like... software development.”",
+          "hinglish": "Aapne dono parts English mein bole: “I like... software development.”"
+        }
+      }
+    },
+    {
+      "fixture_id": "beginner-like-4",
+      "skill_id": "expressing_preferences",
+      "attempt_transcript": "I like software development.",
+      "output": {
+        "target_used": "yes",
+        "evidence_phrase": "I like software development",
+        "answers_question": true,
+        "uses_hindi_for_target": false,
+        "transcript_clarity": "clear",
+        "feedback": {
+          "en": "You found the missing word yourself: “I like software development.”",
+          "hi": "आपने छूटा हुआ शब्द खुद ढूँढ लिया: “I like software development.”",
+          "hinglish": "Aapne chhoota hua word khud dhoondh liya: “I like software development.”"
+        }
+      }
+    },
+    {
+      "fixture_id": "beginner-like-5",
+      "skill_id": "expressing_preferences",
+      "attempt_transcript": "I like aloo paratha. Mujhe bahut pasand hai.",
+      "output": {
+        "target_used": "yes",
+        "evidence_phrase": "I like aloo paratha",
+        "answers_question": true,
+        "uses_hindi_for_target": false,
+        "transcript_clarity": "clear",
+        "feedback": {
+          "en": "You used 'I like ___' for a new answer: “I like aloo paratha.” Adding a line in Hindi afterwards is fine.",
+          "hi": "आपने नए जवाब के लिए 'I like ___' इस्तेमाल किया: “I like aloo paratha.” उसके बाद हिंदी में कुछ जोड़ना बिल्कुल ठीक है।",
+          "hinglish": "Aapne naye jawab ke liye 'I like ___' use kiya: “I like aloo paratha.” Uske baad Hindi mein kuch jodna bilkul theek hai."
+        }
+      }
+    }
+  ]
+}

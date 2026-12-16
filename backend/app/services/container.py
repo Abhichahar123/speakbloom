@@ -8,6 +8,7 @@ import httpx
 
 from app.config import Settings
 from app.limits import ProviderGate, RateLimiter
+from app.services.demo_fixtures import DemoFixtures, try_load_demo_fixtures
 from app.services.gemini import GeminiClient
 from app.services.language_analysis import AnalysisProvider, GeminiLanguageAnalyzer
 from app.services.practice_evaluation import EvaluationProvider, GeminiPracticeEvaluator
@@ -22,6 +23,7 @@ class Services:
     transcriber: Transcriber | None = None
     analyzer: AnalysisProvider | None = None
     evaluator: EvaluationProvider | None = None
+    demo: DemoFixtures | None = None
 
 
 def build_services(settings: Settings, client: httpx.AsyncClient) -> Services:
@@ -37,4 +39,5 @@ def build_services(settings: Settings, client: httpx.AsyncClient) -> Services:
         ),
         analyzer=GeminiLanguageAnalyzer(gemini) if gemini else None,
         evaluator=GeminiPracticeEvaluator(gemini) if gemini else None,
+        demo=try_load_demo_fixtures(settings.demo_fixtures_dir),
     )

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 import { MEMORY_KEY } from "./lib/memory";
 import { analysis, evaluation, lesson, text } from "./test/builders";
-import type { HealthResponse } from "./types/api";
+import type { DemoScenario, HealthResponse } from "./types/api";
 
 const HEALTH: HealthResponse = {
   status: "ok",
@@ -179,6 +179,75 @@ describe("App", () => {
     await reachFeedback(user);
     expect(screen.queryByText("I belong to Delhi.")).not.toBeInTheDocument();
     expect(screen.getByText(text("Do you need 'am' before 'belong'?").en)).toBeInTheDocument();
+  });
+
+  it("runs a demo journey without live AI, labelled throughout and never saved", async () => {
+    const saved = JSON.stringify({
+      version: 1,
+      preferences: { feedback_depth: "detailed", explanation_language: "en" },
+      skills: {
+        describing_location: {
+          skill_id: "describing_location",
+          level: "independent",
+          guided_successes: 1,
+          independent_successes: 3,
+          recent_outcomes: ["success"],
+          needs_review: false,
+          label: "used_independently",
+          updated_at: "2026-12-01T00:00:00Z",
+        },
+      },
+    });
+    localStorage.setItem(MEMORY_KEY, saved);
+    const scenario: DemoScenario = {
+      id: "confident",
+      title: "Confident learner",
+      description: "Scripted.",
+      preferences: { feedback_depth: "gentle", explanation_language: "en" },
+      question: "Tell me about yourself.",
+      initial_transcript: ANSWER,
+      analysis_fixture_id: "confident-analysis",
+      attempts: [
+        {
+          label: "Correct it",
+          transcript: "I belong to Delhi.",
+          fixture_id: "confident-belong-1",
+          skill_id: "describing_location",
+        },
+      ],
+    };
+    const calls = mockServer({
+      "/health": ok({
+        ...HEALTH,
+        analysis: { ...HEALTH.analysis, configured: false },
+        demo_fixtures_available: true,
+      }),
+      "/api/demo/scenarios": ok({ source: "demo_fixture", scenarios: [scenario] }),
+      "/api/analyze": ok(analysis({ source: "demo_fixture", model: null })),
+      "/api/evaluate": ok(evaluation({ source: "demo_fixture", model: null })),
+    });
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(await screen.findByRole("button", { name: "Start this demo" }));
+    expect(screen.getByRole("note")).toHaveTextContent("not live AI");
+    await user.click(screen.getByRole("button", { name: "Get feedback" }));
+    await screen.findByText("Your next step");
+    expect(screen.getAllByText("Scripted demo response").length).toBeGreaterThan(0);
+
+    const analyzeBody = calls.find((call) => call.path === "/api/analyze")?.body as Record<string, unknown>;
+    expect(analyzeBody.demo_fixture_id).toBe("confident-analysis");
+    expect(analyzeBody.learning_context).toEqual([]);
+
+    await user.click(screen.getByRole("button", { name: "Practise this" }));
+    await user.click(screen.getByRole("button", { name: "Use scripted try: Correct it" }));
+    await user.click(screen.getByRole("button", { name: "Check my try" }));
+    await screen.findByText("You said it correctly.");
+
+    const evaluateBody = calls.find((call) => call.path === "/api/evaluate")?.body as Record<string, unknown>;
+    expect(evaluateBody.demo_fixture_id).toBe("confident-belong-1");
+    expect(evaluateBody.attempt_transcript).toBe("I belong to Delhi.");
+    expect(localStorage.getItem(MEMORY_KEY)).toBe(saved);
   });
 
   it("explains when live feedback isn't configured instead of failing later", async () => {

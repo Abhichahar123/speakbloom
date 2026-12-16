@@ -311,9 +311,12 @@ class AdjustResponse(StrictModel):
 
 
 class DemoAttempt(StrictModel):
+    """One scripted practice attempt, offered while a lesson on ``skill_id`` is active."""
+
     label: ShortText
     transcript: TranscriptText
     fixture_id: FixtureId
+    skill_id: SkillId
 
 
 class DemoScenario(StrictModel):

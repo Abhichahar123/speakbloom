@@ -18,6 +18,7 @@ from app.schemas import (
     AdjustResponse,
     AnalyzeRequest,
     AnalyzeResponse,
+    DemoScenariosResponse,
     EvaluateRequest,
     EvaluateResponse,
     HealthResponse,
@@ -28,6 +29,7 @@ from app.schemas import (
 )
 from app.services.audio import validate_audio
 from app.services.container import Services
+from app.services.demo_fixtures import DEMO_PROMPT_VERSION, DemoFixtures
 
 UPLOAD_PATHS = frozenset({"/api/transcribe"})
 
@@ -60,7 +62,7 @@ async def health(request: Request) -> HealthResponse:
             model=settings.gemini_model,
             configured=settings.analysis_configured,
         ),
-        demo_fixtures_available=(settings.demo_fixtures_dir / "scenarios.json").is_file(),
+        demo_fixtures_available=services.demo is not None,
     )
 
 
@@ -98,8 +100,19 @@ async def transcribe(request: Request, audio: Annotated[UploadFile, File()]) -> 
     )
 
 
-def _demo_unavailable() -> AppError:
-    return AppError("not_found", "Demo journeys aren't available on this server.", status_code=404)
+def demo_of(services: Services) -> DemoFixtures:
+    if services.demo is None:
+        raise AppError(
+            "not_found", "Demo journeys aren't available on this server.", status_code=404
+        )
+    return services.demo
+
+
+@router.get("/api/demo/scenarios", response_model=DemoScenariosResponse)
+async def demo_scenarios(request: Request) -> DemoScenariosResponse:
+    return DemoScenariosResponse(
+        source="demo_fixture", scenarios=demo_of(services_of(request)).scenarios
+    )
 
 
 @router.post("/api/analyze", response_model=AnalyzeResponse)
@@ -107,7 +120,12 @@ async def analyze(request: Request, body: AnalyzeRequest) -> AnalyzeResponse:
     services = services_of(request)
     enforce_rate_limit(request, services)
     if body.demo_fixture_id is not None:
-        raise _demo_unavailable()
+        raw = demo_of(services).analysis_output(body.demo_fixture_id, body.transcript)
+        # A scripted journey must not depend on the visitor's saved history.
+        scripted = body.model_copy(update={"learning_context": []})
+        return analysis_response(
+            raw, scripted, source="demo_fixture", model=None, prompt_version=DEMO_PROMPT_VERSION
+        )
     analyzer = services.analyzer
     if analyzer is None:
         raise provider_not_configured("Feedback")
@@ -133,10 +151,22 @@ async def evaluate(request: Request, body: EvaluateRequest) -> EvaluateResponse:
         raise AppError(
             "validation_error", "The learning history is for a different skill.", status_code=422
         )
-    if body.demo_fixture_id is not None:
-        raise _demo_unavailable()
-
     attempt = body.attempt_transcript
+    if body.demo_fixture_id is not None:
+        raw = demo_of(services).evaluation_output(
+            body.demo_fixture_id, lesson.improvement.skill_id, attempt
+        )
+        # Same order as live: rules first, the stand-in model output only if they don't decide.
+        decided = rule_judgement(lesson, attempt)
+        return evaluation_response(
+            decided or judge(raw, lesson, attempt),
+            body,
+            lesson,
+            source="demo_fixture",
+            model=None,
+            prompt_version=RULES_VERSION if decided else DEMO_PROMPT_VERSION,
+        )
+
     decided = rule_judgement(lesson, attempt)
     if decided is not None:
         return evaluation_response(
@@ -147,9 +177,9 @@ async def evaluate(request: Request, body: EvaluateRequest) -> EvaluateResponse:
     if evaluator is None:
         raise provider_not_configured("Checking your answer")
     async with services.gate.slot():
-        raw = await evaluator.evaluate(lesson=lesson, attempt=attempt)
+        live = await evaluator.evaluate(lesson=lesson, attempt=attempt)
     return evaluation_response(
-        judge(raw, lesson, attempt),
+        judge(live, lesson, attempt),
         body,
         lesson,
         source="live",

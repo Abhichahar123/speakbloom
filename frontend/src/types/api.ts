@@ -239,6 +239,7 @@ export interface DemoAttempt {
   label: string;
   transcript: string;
   fixture_id: string;
+  skill_id: SkillId;
 }
 
 export interface DemoScenario {
