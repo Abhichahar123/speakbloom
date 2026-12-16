@@ -37,9 +37,13 @@ class Settings(BaseSettings):
     # gemini-3.8-flash accepts low | medium | high; "minimal" is rejected.
     gemini_thinking_level: Literal["low", "medium", "high"] = "low"
     gemini_max_output_tokens: int = Field(default=8192, ge=512, le=65536)
-    llm_timeout_seconds: float = 60.0
+    llm_timeout_seconds: float = 40.0
 
     provider_max_retries: int = Field(default=2, ge=0, le=5)
+    # Total time one provider call may take, retries included. A retry is only
+    # started if it can finish inside this budget. Keep queue timeout + budget
+    # below the browser's 70 s request timeout (frontend/src/services/api.ts).
+    provider_budget_seconds: float = Field(default=55.0, ge=5)
 
     # Request limits.
     max_upload_bytes: int = Field(default=10 * 1024 * 1024, ge=1024)

@@ -13,6 +13,7 @@ Contract details (docs.sarvam.ai, checked 2026-12-16; behaviour verified live):
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from dataclasses import dataclass
 from typing import Protocol
@@ -71,9 +72,14 @@ class SarvamTranscriber:
                 timeout=settings.stt_timeout_seconds,
             )
 
-        extra = {"sleep": self._sleep} if self._sleep else {}
         response = await send_with_retries(
-            send, retries=settings.provider_max_retries, what=WHAT, provider="sarvam", **extra
+            send,
+            retries=settings.provider_max_retries,
+            what=WHAT,
+            provider="sarvam",
+            attempt_timeout=settings.stt_timeout_seconds,
+            budget_seconds=settings.provider_budget_seconds,
+            sleep=self._sleep or asyncio.sleep,
         )
         if response.status_code != 200:
             raise _map_error(response)

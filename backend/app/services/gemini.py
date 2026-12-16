@@ -14,6 +14,7 @@ Contract (aistudio.google.com docs, checked 2026-12-16):
 
 from __future__ import annotations
 
+import asyncio
 import copy
 import json
 import logging
@@ -125,9 +126,14 @@ class GeminiClient:
                 timeout=settings.llm_timeout_seconds,
             )
 
-        extra = {"sleep": self._sleep} if self._sleep else {}
         response = await send_with_retries(
-            send, retries=settings.provider_max_retries, what=what, provider="gemini", **extra
+            send,
+            retries=settings.provider_max_retries,
+            what=what,
+            provider="gemini",
+            attempt_timeout=settings.llm_timeout_seconds,
+            budget_seconds=settings.provider_budget_seconds,
+            sleep=self._sleep or asyncio.sleep,
         )
         if response.status_code != 200:
             raise _map_error(response, what)
