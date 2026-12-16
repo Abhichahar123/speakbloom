@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+/*
+  Design tokens. Warm neutral surfaces with lavender (primary), teal
+  (listening/practice) and green (progress). There is deliberately no red:
+  "try again" states use a soft amber so feedback never reads as a mark-down.
+  Text/background pairs were chosen for WCAG AA contrast (≥ 4.5:1 for body text).
+*/
+@theme {
+  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari",
+    "Nirmala UI", sans-serif;
+
+  --color-canvas: #fbf8f3;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f4efe7;
+  --color-line: #e6dfd3;
+
+  --color-ink: #2b2a33;
+  --color-ink-soft: #57545f;
+
+  --color-lavender-50: #f4f1fd;
+  --color-lavender-100: #e8e2fa;
+  --color-lavender-200: #d4caf5;
+  --color-lavender-600: #5b4bc4;
+  --color-lavender-700: #4a3ba8;
+  --color-lavender-800: #3b2f86;
+
+  --color-teal-50: #ecf7f5;
+  --color-teal-100: #cdebe6;
+  --color-teal-600: #0f766e;
+  --color-teal-700: #0b5f59;
+
+  --color-leaf-50: #eef7f0;
+  --color-leaf-100: #d3ebd9;
+  --color-leaf-600: #2f7d4f;
+  --color-leaf-700: #23623d;
+
+  --color-amber-50: #fdf6e7;
+  --color-amber-100: #f8e7c2;
+  --color-amber-700: #8a5a12;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100dvh;
+    font-family: var(--font-sans);
+    line-height: 1.55;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-lavender-600);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  [lang="hi"] {
+    line-height: 1.75;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
