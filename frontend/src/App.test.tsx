@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import App from "./App";
 import { MEMORY_KEY } from "./lib/memory";
-import { analysis, evaluation, lesson, text } from "./test/builders";
+import { analysis, evaluation, lesson, skillState, text } from "./test/builders";
 import type { DemoScenario, HealthResponse } from "./types/api";
 
 const HEALTH: HealthResponse = {
@@ -142,6 +142,45 @@ describe("App", () => {
     const saved = localStorage.getItem(MEMORY_KEY) ?? "";
     expect(JSON.parse(saved).skills.describing_location.guided_successes).toBe(1);
     expect(saved).not.toContain("belong to Delhi");
+  });
+
+  it("marks the quoted words green only when the attempt succeeded", async () => {
+    const stillOriginal = evaluation({
+      outcome: "needs_help",
+      demonstrated: "not_yet",
+      reason_code: "concept_missing",
+      evidence: { attempt_phrase: "I am belong to Delhi", span: { start: 0, end: 20 } },
+      feedback: text("That sounds like your first version."),
+      comparison: { skill_id: "describing_location", before: "I am belong to Delhi", after: "I am belong to Delhi." },
+      lesson: lesson({ attempts: 1, consecutive_needs_help: 1 }),
+      skill_state: skillState({ label: "needs_another_attempt", recent_outcomes: ["needs_help"] }),
+    });
+    mockServer({
+      "/health": ok(HEALTH),
+      "/api/analyze": ok(analysis()),
+      "/api/evaluate": [ok(stillOriginal), ok(evaluation({ lesson: lesson({ attempts: 2, level: "hint" }) }))],
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await reachFeedback(user);
+    await user.click(screen.getByRole("button", { name: "Practise this" }));
+
+    async function check(attempt: string) {
+      await user.click(screen.getByRole("button", { name: "Type your try" }));
+      await user.type(screen.getByRole("textbox"), attempt);
+      await user.click(screen.getByRole("button", { name: "Check my try" }));
+    }
+
+    await check("I am belong to Delhi.");
+    await screen.findByText("That sounds like your first version.");
+    const missed = screen.getAllByText("I am belong to Delhi").find((node) => node.tagName === "MARK");
+    expect(missed).toHaveAttribute("data-tone", "focus");
+
+    await user.click(screen.getByRole("button", { name: "Next try" }));
+    await check("I belong to Delhi.");
+    await screen.findByText("You said it correctly.");
+    const used = screen.getAllByText("I belong to Delhi").find((node) => node.tagName === "MARK");
+    expect(used).toHaveAttribute("data-tone", "evidence");
   });
 
   it("ignores a second click while a request is in flight", async () => {

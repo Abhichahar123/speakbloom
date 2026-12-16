@@ -36,7 +36,7 @@ export function Highlight({ text, marks, lang }: { text: string; marks: Mark[]; 
     <p lang={lang} className="text-lg leading-relaxed">
       {parts.map((part, index) =>
         part.tone ? (
-          <mark key={index} className={TONES[part.tone]}>
+          <mark key={index} className={TONES[part.tone]} data-tone={part.tone}>
             {part.text}
           </mark>
         ) : (

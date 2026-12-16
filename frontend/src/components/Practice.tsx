@@ -398,7 +398,12 @@ function ResultCard({
             </p>
             <Highlight
               text={result.comparison.after}
-              marks={result.evidence.span ? [{ span: result.evidence.span, tone: "evidence" }] : []}
+              marks={
+                result.evidence.span
+                  ? // Green only for a success; otherwise the quote is the part still to work on.
+                    [{ span: result.evidence.span, tone: result.outcome === "success" ? "evidence" : "focus" }]
+                  : []
+              }
             />
           </div>
         </div>
