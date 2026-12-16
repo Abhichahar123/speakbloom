@@ -1,0 +1,21 @@
+# Keep secrets, local builds and recordings out of the build context.
+.env
+.env.*
+!.env.example
+.git
+**/node_modules
+**/dist
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+*.tsbuildinfo
+*.log
+*.wav
+*.webm
+*.ogg
+*.mp3
+*.m4a
+*.flac
+*.opus
