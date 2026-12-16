@@ -62,7 +62,12 @@ export function Notice({
         <div className="text-[0.95rem] leading-relaxed">{children}</div>
       </div>
       {onRetry && (
-        <Button variant="secondary" icon={<RotateCcw aria-hidden className="size-4" />} onClick={onRetry} className="self-start">
+        <Button
+          variant="secondary"
+          icon={<RotateCcw aria-hidden className="size-4" />}
+          onClick={onRetry}
+          className="self-start"
+        >
           {retryLabel}
         </Button>
       )}
@@ -71,9 +76,69 @@ export function Notice({
 }
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-3xl bg-surface p-5 shadow-[0_1px_2px_rgb(43_42_51/0.06)] sm:p-6 ${className}`}>{children}</section>;
+  return (
+    <section className={`rounded-3xl bg-surface p-5 shadow-[0_1px_2px_rgb(43_42_51/0.06)] sm:p-6 ${className}`}>
+      {children}
+    </section>
+  );
 }
 
 export function Eyebrow({ children }: { children: ReactNode }) {
   return <p className="text-sm font-medium uppercase tracking-wide text-teal-700">{children}</p>;
+}
+
+type ChipTone = "lavender" | "teal" | "leaf" | "amber" | "neutral";
+
+const CHIP_TONES: Record<ChipTone, string> = {
+  lavender: "bg-lavender-50 text-lavender-800",
+  teal: "bg-teal-50 text-teal-700",
+  leaf: "bg-leaf-50 text-leaf-700",
+  amber: "bg-amber-50 text-amber-700",
+  neutral: "bg-surface-muted text-ink-soft",
+};
+
+export function Chip({ children, tone = "neutral", icon }: { children: ReactNode; tone?: ChipTone; icon?: ReactNode }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${CHIP_TONES[tone]}`}
+    >
+      {icon}
+      {children}
+    </span>
+  );
+}
+
+/** A small set of mutually exclusive options, as toggle buttons. */
+export function Segmented<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  disabled = false,
+}: {
+  label: string;
+  options: readonly { value: T; label: string; lang?: string }[];
+  value: T;
+  onChange: (value: T) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div role="group" aria-label={label} className="inline-flex flex-wrap gap-1 rounded-full bg-surface-muted p-1">
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          lang={option.lang}
+          aria-pressed={option.value === value}
+          disabled={disabled}
+          onClick={() => onChange(option.value)}
+          className={`min-h-10 rounded-full px-3.5 text-sm font-medium transition-colors disabled:opacity-60 ${
+            option.value === value ? "bg-surface text-lavender-800 shadow-sm" : "text-ink-soft hover:text-ink"
+          }`}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
 }

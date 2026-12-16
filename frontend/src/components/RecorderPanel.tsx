@@ -1,5 +1,5 @@
 import { Keyboard, Mic, RotateCcw, Square, Upload } from "lucide-react";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 
 import { type RecorderErrorCode, type Recording, useRecorder } from "../hooks/useRecorder";
 import { MAX_RECORDING_LABEL_SECONDS, formatClock } from "../lib/audio";
@@ -31,15 +31,23 @@ export function RecorderPanel({
   onSubmit,
   onTypeInstead,
   allowUpload = true,
+  onActiveChange,
 }: {
   submitLabel: string;
   submit: SubmitState;
   onSubmit: (recording: Recording) => void;
   onTypeInstead?: () => void;
   allowUpload?: boolean;
+  /** Called when the microphone becomes busy or free, so playback can be paused. */
+  onActiveChange?: (active: boolean) => void;
 }) {
   const recorder = useRecorder();
   const { state } = recorder;
+  const micActive = state.status === "requesting" || state.status === "recording" || state.status === "stopping";
+  useEffect(() => {
+    onActiveChange?.(micActive);
+  }, [micActive, onActiveChange]);
+  useEffect(() => () => onActiveChange?.(false), [onActiveChange]);
   const fileInput = useRef<HTMLInputElement>(null);
   const recording = state.recording;
   const locked = submit.pending;
@@ -120,9 +128,7 @@ export function RecorderPanel({
       {state.status === "error" && state.error && <Notice>{RECORDER_ERRORS[state.error]}</Notice>}
 
       {submit.error && recording && (
-        <Notice onRetry={submit.error.retryable ? () => onSubmit(recording) : undefined}>
-          {submit.error.message}
-        </Notice>
+        <Notice onRetry={submit.error.retryable ? () => onSubmit(recording) : undefined}>{submit.error.message}</Notice>
       )}
 
       {(state.status === "idle" || state.status === "error") && (
