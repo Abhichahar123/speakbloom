@@ -8,17 +8,8 @@ export type ImprovementCategory = "grammar" | "natural_expression" | "language_b
 export type MeaningImpact = "blocks_meaning" | "noticeable" | "minor";
 export type AssistanceLevel = "guided" | "hint" | "independent";
 export type PracticeOutcome = "success" | "needs_help" | "uncertain";
-export type Demonstrated =
-  | "guided_repetition"
-  | "assisted_recall"
-  | "independent_application"
-  | "not_yet"
-  | "unclear";
-export type ProgressLabel =
-  | "practicing"
-  | "completed_with_help"
-  | "used_independently"
-  | "needs_another_attempt";
+export type Demonstrated = "guided_repetition" | "assisted_recall" | "independent_application" | "not_yet" | "unclear";
+export type ProgressLabel = "practicing" | "completed_with_help" | "used_independently" | "needs_another_attempt";
 export type LearnerRequest = "hint" | "easier" | "another_example" | "challenge";
 export type ResultSource = "live" | "demo_fixture";
 
@@ -86,11 +77,7 @@ export interface Improvement {
   new_context_example: string;
 }
 
-export type ExerciseKind =
-  | "listen_and_repeat"
-  | "repeat_in_chunks"
-  | "complete_the_frame"
-  | "new_context";
+export type ExerciseKind = "listen_and_repeat" | "repeat_in_chunks" | "complete_the_frame" | "new_context";
 
 export interface Exercise {
   kind: ExerciseKind;

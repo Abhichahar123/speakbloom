@@ -86,8 +86,7 @@ function probeDuration(url: string): Promise<number | null> {
     };
     const timer = window.setTimeout(() => done(null), 3000);
     element.preload = "metadata";
-    element.onloadedmetadata = () =>
-      done(Number.isFinite(element.duration) ? element.duration * 1000 : null);
+    element.onloadedmetadata = () => done(Number.isFinite(element.duration) ? element.duration * 1000 : null);
     element.onerror = () => done(null);
     element.src = url;
   });
@@ -152,8 +151,7 @@ export function useRecorder({ maxMs = MAX_RECORDING_MS }: UseRecorderOptions = {
 
   const startLevelMeter = useCallback((stream: MediaStream) => {
     const AudioContextClass =
-      window.AudioContext ??
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioContextClass) return;
     try {
       const context = new AudioContextClass();

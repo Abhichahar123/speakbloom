@@ -76,20 +76,13 @@ export function TranscriptReview({
         </p>
       </div>
 
-      {error && (
-        <Notice onRetry={error.retryable && onRetry ? onRetry : undefined}>{error.message}</Notice>
-      )}
+      {error && <Notice onRetry={error.retryable && onRetry ? onRetry : undefined}>{error.message}</Notice>}
 
       <div className="flex flex-wrap gap-2">
         <Button busy={pending} disabled={!trimmed || tooLong} onClick={onConfirm}>
           {confirmLabel}
         </Button>
-        <Button
-          variant="ghost"
-          icon={<ArrowLeft aria-hidden className="size-4" />}
-          onClick={onBack}
-          disabled={pending}
-        >
+        <Button variant="ghost" icon={<ArrowLeft aria-hidden className="size-4" />} onClick={onBack} disabled={pending}>
           {backLabel}
         </Button>
       </div>

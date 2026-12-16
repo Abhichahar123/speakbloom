@@ -52,10 +52,7 @@ function isErrorBody(value: unknown): value is ErrorBody {
   );
 }
 
-async function request<T>(
-  path: string,
-  init: RequestInit & { timeoutMs?: number } = {},
-): Promise<T> {
+async function request<T>(path: string, init: RequestInit & { timeoutMs?: number } = {}): Promise<T> {
   const { timeoutMs = DEFAULT_TIMEOUT_MS, signal, ...rest } = init;
   const timeout = AbortSignal.timeout(timeoutMs);
   const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;

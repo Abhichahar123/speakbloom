@@ -7,8 +7,8 @@
   Text/background pairs were chosen for WCAG AA contrast (≥ 4.5:1 for body text).
 */
 @theme {
-  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari",
-    "Nirmala UI", sans-serif;
+  --font-sans:
+    ui-sans-serif, system-ui, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Nirmala UI", sans-serif;
 
   --color-canvas: #fbf8f3;
   --color-surface: #ffffff;

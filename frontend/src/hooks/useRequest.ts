@@ -40,7 +40,7 @@ export function useRequest() {
 
   useEffect(() => cancel, [cancel]);
 
-  const run = useCallback(async <T,>(task: (signal: AbortSignal) => Promise<T>): Promise<RunResult<T>> => {
+  const run = useCallback(async <T>(task: (signal: AbortSignal) => Promise<T>): Promise<RunResult<T>> => {
     if (inFlight.current) return { ok: false, reason: "busy" };
     inFlight.current = true;
     const myGeneration = ++generation.current;

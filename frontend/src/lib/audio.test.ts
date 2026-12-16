@@ -1,13 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  MAX_UPLOAD_BYTES,
-  checkUploadFile,
-  formatClock,
-  pickMimeType,
-  recordingFilename,
-  rmsLevel,
-} from "./audio";
+import { MAX_UPLOAD_BYTES, checkUploadFile, formatClock, pickMimeType, recordingFilename, rmsLevel } from "./audio";
 
 describe("pickMimeType", () => {
   it("prefers WebM/Opus when available", () => {
@@ -48,9 +41,7 @@ describe("checkUploadFile", () => {
 
   it("rejects empty, oversized and non-audio files", () => {
     expect(checkUploadFile({ name: "a.mp3", type: "audio/mpeg", size: 0 })).toBe("empty");
-    expect(checkUploadFile({ name: "a.mp3", type: "audio/mpeg", size: MAX_UPLOAD_BYTES + 1 })).toBe(
-      "too_large",
-    );
+    expect(checkUploadFile({ name: "a.mp3", type: "audio/mpeg", size: MAX_UPLOAD_BYTES + 1 })).toBe("too_large");
     expect(checkUploadFile({ name: "photo.png", type: "image/png", size: 10 })).toBe("not_audio");
   });
 });
