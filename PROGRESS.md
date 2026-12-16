@@ -11,9 +11,9 @@ Read with `ASSIGNMENT.md` and `PLAN.md`. Only verified facts go here.
 | M2 Audio and transcription | ✅ done |
 | M3 Analysis and evidence | ✅ done (live Gemini unverified) |
 | M4 Coaching engine and evaluation | ✅ done |
-| M5 Memory and frontend | ✅ done (browser check pending, done in M6) |
-| M6 Demo and integration tests | ⏳ next |
-| M7 Review, docs, deployment | ⬜ |
+| M5 Memory and frontend | ✅ done |
+| M6 Demo and integration tests | ✅ done |
+| M7 Review, docs, deployment | ⏳ next |
 
 ## Environment facts (2026-12-16)
 
@@ -93,16 +93,48 @@ produced fluent substitutions, which is why confirmation is mandatory.
   (`PROVIDER_BUDGET_SECONDS`, default 55 s) so the server never keeps
   retrying after the browser (70 s timeout) has given up.
 - 2026-12-16: Prettier (print width 120) for the frontend.
+- 2026-12-16: Demo fixtures are hand-written stand-ins in the model's output
+  shape (no Gemini key here, so nothing could be recorded). The UI says so
+  in those words. Real validator, engine and attempt rules run on them;
+  responses carry `source: "demo_fixture"`, `model: null`,
+  `prompt_version: "demo-fixture-v1"` (or `rules-v1` when rules decided).
+  A fixture is served only for its exact scripted transcript and skill.
+- 2026-12-16: Scripted demo attempts carry a skill id and the UI offers the
+  next unused one for the active lesson, so learner controls or moving to
+  another improvement never pair an attempt with the wrong lesson.
+- 2026-12-16: Practice-step indicator shows position only (no ticks):
+  lessons can start at HINT or step back, so a lower step isn't evidence
+  it was done. Result evidence is green only for a success.
 
 ## Limitations (running list)
 
-- Live Gemini integration unverified (no key in this session).
+- Live Gemini integration unverified (no key in this session). Demo
+  fixtures were written by hand, not recorded from Gemini.
 - STT check used synthetic audio, not real learners.
 - No pronunciation assessment (by design: nothing validated exists here).
 
 ## Test results
 
 Actual runs, newest first.
+
+- 2026-12-16 after M6: backend `pytest` 218 passed; `ruff`, `ruff format
+  --check` and `mypy` (app) clean. Frontend `vitest` 75 passed (8 files);
+  `tsc -b`, `eslint`, `prettier --check` clean; build succeeded (JS
+  300.66 kB, gzip 93.37 kB).
+  Browser run (Playwright Chromium, 430×932) against uvicorn serving the
+  built frontend, no Gemini key: confident journey 4 scripted attempts over
+  2 lessons (hint → independent → complete, twice); beginner journey 5
+  attempts (Hindi again → chunks; partly Hindi → chunks kept; chunks ✓ →
+  hint; hint ✓ → independent; new question ✓ → complete). Every analyze and
+  evaluate response had `source: "demo_fixture"`; 0 console errors;
+  LocalStorage untouched. Mutation checks: reporting demo results as
+  `live`, or using saved history in demo ranking, each made tests fail.
+  Live Sarvam through `/api/transcribe`: scenario A audio returned the
+  transcript verbatim with "I am belong"; scenario B webm kept the
+  code-switching but heard "software development" as "soccer game बहुत",
+  a fluent substitution (synthetic audio), which is why learners confirm
+  the transcript. Empty and corrupt files returned `audio_empty` and
+  `unsupported_media_type`.
 
 - 2026-12-16 after M5: backend `pytest` 202 passed, `ruff` and `mypy`
   clean. Frontend `vitest` 72 passed (8 files); `tsc -b`, `eslint` and

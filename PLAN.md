@@ -92,7 +92,9 @@ handle invalid, incomplete or blocked provider output without crashing.
   exact evidence phrase; deterministic code maps that to outcome (ungrounded
   evidence → uncertain). Near-copy of the model sentence in an INDEPENDENT task
   → repetition, not independent application.
-- Endpoints: `/api/analyze`, `/api/evaluate`, `/api/coach/adjust`.
+- Endpoints: `/api/analyze`, `/api/evaluate`, `/api/coach/lesson` (start a
+  lesson on another improvement), `/api/coach/adjust`. Each exercise lists
+  `available_requests` so the UI shows only controls that apply.
 
 **Accept:** policy tests cover every transition listed in the brief; the
 evaluation tests cover alternative expressions, repetition vs application, and
@@ -114,9 +116,11 @@ unclear transcripts.
 effects, retry exposure, duplicate-submit guard; build passes.
 
 ### M6: Demo scenarios and integration testing
-- `demo/fixtures/*.json`: scenario A (confident, challenge, English) and B
-  (beginner, one step, Hinglish) with scripted attempts.
-- Backend fixture provider replaces only the AI calls.
+- `demo/fixtures/a-confident.json`, `b-beginner.json`: scenario A
+  (confident, challenge, English) and B (beginner, one step, Hinglish), each
+  with an analysis fixture and scripted attempts keyed by skill.
+- Backend fixture provider replaces only the AI calls; `GET
+  /api/demo/scenarios` lists the journeys.
 - Playwright run of both journeys against the real servers; screenshots.
 - Live Sarvam check through `/api/transcribe`.
 
