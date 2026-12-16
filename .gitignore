@@ -1,0 +1,41 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.coverage
+htmlcov/
+
+# Node / frontend
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+coverage/
+
+# Audio: never commit recordings
+*.wav
+*.webm
+*.ogg
+*.mp3
+*.m4a
+*.flac
+*.opus
+
+# Test artefacts and local output
+playwright-report/
+test-results/
+/screenshots/
+*.log
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
