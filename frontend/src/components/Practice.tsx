@@ -1,4 +1,4 @@
-import { ArrowRight, Bot, Check, FlaskConical, Lightbulb, ListChecks, RotateCcw, Scale, Undo2 } from "lucide-react";
+import { ArrowRight, Bot, FlaskConical, Lightbulb, ListChecks, RotateCcw, Scale, Undo2 } from "lucide-react";
 
 import type { Recording } from "../hooks/useRecorder";
 import type { RequestError } from "../hooks/useRequest";
@@ -80,31 +80,23 @@ export function Practice(props: PracticeProps) {
   );
 }
 
+/** Where the lesson is now. Steps carry no ticks: a lesson can start at a hint ("Challenge me") or step back
+ * ("Make it easier"), so a step below the current one isn't evidence that it was done. */
 function LevelSteps({ s, lesson, language }: { s: Strings; lesson: Lesson; language: ExplanationLanguage }) {
-  const current = LEVEL_ORDER.indexOf(lesson.level);
   return (
     <ol lang={langAttr(language)} className="grid grid-cols-3 gap-2" aria-label="Practice steps">
       {LEVEL_ORDER.map((level, index) => {
-        const state = index < current ? "done" : index === current ? "current" : "next";
+        const current = level === lesson.level;
         return (
           <li
             key={level}
-            aria-current={state === "current" ? "step" : undefined}
+            aria-current={current ? "step" : undefined}
             className={`flex flex-col gap-1 rounded-2xl px-3 py-2 text-xs font-medium ${
-              state === "current"
-                ? "bg-lavender-600 text-white"
-                : state === "done"
-                  ? "bg-leaf-50 text-leaf-700"
-                  : "bg-surface text-ink-soft"
+              current ? "bg-lavender-600 text-white" : "bg-surface text-ink-soft"
             }`}
           >
-            <span className="flex items-center gap-1">
-              {state === "done" && <Check aria-hidden className="size-3.5" />}
-              {index + 1}
-            </span>
-            <span>
-              {level === "guided" && lesson.simplified && state === "current" ? s.chunksStep : s.levels[level]}
-            </span>
+            <span>{index + 1}</span>
+            <span>{level === "guided" && lesson.simplified && current ? s.chunksStep : s.levels[level]}</span>
           </li>
         );
       })}
