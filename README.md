@@ -21,12 +21,12 @@ What was verified in this build, and what was not. Details are in [`PROGRESS.md`
 
 | Area | Status |
 | --- | --- |
-| Backend tests (`pytest`) | ✅ 218 passed; `ruff`, `ruff format --check`, `mypy --strict` (app) clean |
+| Backend tests (`pytest`) | ✅ 228 passed; `ruff`, `ruff format --check`, `mypy --strict` (app) clean |
 | Frontend tests (`vitest`) | ✅ 75 passed; `tsc`, `eslint`, `prettier --check` clean |
 | Production frontend build | ✅ `npm run build` succeeds (JS 300.66 kB, gzip 93.37 kB) |
 | Both demo journeys in a real browser | ✅ Playwright + Chromium against the real server, no AI keys |
 | Live speech-to-text (Sarvam `saaras:v4`) | ✅ Called through `/api/transcribe`, **on synthetic audio only** |
-| Live analysis and evaluation (Gemini) | ⚠️ **Not verified.** No Gemini key was available while building. The client follows the documented API and is tested against mocked HTTP responses only. |
+| Live analysis and evaluation (Gemini) | ⚠️ **Not verified.** No Gemini key was available while building. The client follows the documented API and is tested against mocked HTTP responses only. The first live run (2026-12-17) got HTTP 503 from Google on every try; the cause is not known yet. See [Troubleshooting live feedback](#troubleshooting-live-feedback). |
 | Docker image | ⚠️ **Not built.** The sandbox couldn't pull base images (Docker Hub rate limit, other registries blocked). The runtime stage's steps were reproduced outside Docker and worked. |
 | Real learners, real accents | ❌ Not tested. No accuracy or latency claims are made anywhere. |
 
@@ -72,6 +72,24 @@ say so; the demos run the real coaching engine on scripted answers.
 
 `ffmpeg` (for `ffprobe`) is used to check that recordings are at most 30 seconds. Without it, the
 duration check is skipped and Sarvam's own 30-second limit still applies.
+
+## Troubleshooting live feedback
+
+If feedback fails ("Feedback is having trouble right now"), run the Gemini check. It sends a fixed
+sample answer (none of your recordings), retries nothing, and never prints your key.
+
+**Windows:** double-click `check-gemini.bat`. **Any system:**
+
+```bash
+cd backend && uv run python -m app.check_gemini
+```
+
+It sends four requests, from a one-word reply up to the real feedback request, and prints Google's
+HTTP status, error code and message for the first one that fails. If your settings fail, it tries
+the other API version (`v1beta`) and two other Flash models from Google's model list. If one of
+them passes every step, it prints the `.env` line to add (`GEMINI_BASE_URL=...` or
+`GEMINI_MODEL=...`). The server log also shows Google's error code and message for rate-limit and
+server errors (HTTP 429 and 5xx).
 
 ## The two demo journeys
 
@@ -300,6 +318,7 @@ All are documented in [`.env.example`](.env.example). Only the two keys lack wor
 | `GEMINI_API_KEY` | — | Enables live analysis and evaluation |
 | `SARVAM_STT_MODEL`, `SARVAM_STT_MODE` | `saaras:v4`, `codemix` | STT model and output mode |
 | `GEMINI_MODEL`, `GEMINI_THINKING_LEVEL` | `gemini-3.8-flash`, `low` | Analysis model and thinking level |
+| `GEMINI_BASE_URL` | `https://generativelanguage.googleapis.com/v1` | Gemini API version (`.../v1beta` also serves Interactions) |
 | `STT_TIMEOUT_SECONDS`, `LLM_TIMEOUT_SECONDS` | `30`, `40` | Per-attempt timeouts |
 | `PROVIDER_MAX_RETRIES`, `PROVIDER_BUDGET_SECONDS` | `2`, `55` | Retries and their total time budget |
 | `MAX_UPLOAD_BYTES`, `MAX_AUDIO_SECONDS` | `10485760`, `30` | Upload limits |
@@ -337,8 +356,9 @@ Deliberate mutations were used to check that key tests can fail: treating *uncer
 *needs_help*, labelling demo results as live, letting saved history rank demo feedback, and
 colouring a missed attempt green each made tests fail.
 
-**Latest actual results (2026-12-16):** backend 218 passed; frontend 75 passed in 8 files; all
-linters and type checks clean; production build succeeded. Browser run of both demo journeys: 0
+**Latest actual results (2026-12-17):** backend 228 passed; all backend linters and type checks
+clean. Frontend unchanged since 2026-12-16: 75 passed in 8 files, linters and type checks clean,
+production build succeeded. Browser run of both demo journeys (2026-12-16): 0
 console errors, every response labelled `demo_fixture`, LocalStorage untouched.
 
 ## Deployment
@@ -380,7 +400,9 @@ Without Docker: build the frontend, set `FRONTEND_DIST_DIR`, and run uvicorn as 
 ## Known limitations
 
 - **Live Gemini is unverified.** The integration follows the documentation read on 2026-12-16 and
-  is tested against mocked responses only. The first live run may surface schema or prompt issues.
+  is tested against mocked responses only. The first live run (2026-12-17) got HTTP 503 from
+  Google on every try, and the cause is not known yet. Schema or prompt issues may still appear
+  once requests go through.
 - **Demo fixtures are hand-written,** so they show the intended model behaviour, not measured
   behaviour.
 - **STT was checked on synthetic voices,** not real learners or phone microphones. It made fluent

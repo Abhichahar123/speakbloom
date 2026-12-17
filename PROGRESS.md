@@ -118,12 +118,29 @@ produced fluent substitutions, which is why confirmation is mandatory.
 
 - Live Gemini integration unverified (no key in this session). Demo
   fixtures were written by hand, not recorded from Gemini.
+- First live Gemini run (2026-12-17, the owner's Windows machine, own
+  key): `POST /v1/interactions` returned HTTP 503 on all three tries, on
+  repeated attempts minutes apart. Sarvam worked in the same run. Cause
+  not known yet: the old log printed `status=unknown` and dropped
+  Google's message. `app.check_gemini` was added to find out.
 - STT check used synthetic audio, not real learners.
 - No pronunciation assessment (by design: nothing validated exists here).
 
 ## Test results
 
 Actual runs, newest first.
+
+- 2026-12-17 after the Gemini error fix: backend `pytest` 228 passed;
+  `ruff`, `ruff format --check`, `mypy` clean. Frontend not changed.
+  Unauthenticated `POST` to `v1/interactions` and `v1beta/interactions`
+  from this sandbox: HTTP 403 with the body wrapped in a list,
+  `[{"error": {"code": 403, "message": ..., "status": "PERMISSION_DENIED"}}]`.
+  The parser expected a bare object, which is why the 503 was logged as
+  `status=unknown`. `python -m app.check_gemini` with a fake key against
+  the live endpoint printed `HTTP 400; code=INVALID_ARGUMENT; message=API
+  key not valid...` for each candidate, and the key was never printed. With
+  no key it exits 1 with a plain message. Mutation checks: dropping key
+  redaction or the `code` fallback each made tests fail.
 
 - 2026-12-16 after M7 (README, Dockerfile, `.env.example`): backend
   `pytest` 218 passed; `ruff`, `ruff format --check`, `mypy` clean.
