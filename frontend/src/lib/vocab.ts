@@ -27,6 +27,7 @@ export const SKILL_IDS = every<SkillId>()([
   "describing_family",
   "simple_present",
   "simple_past",
+  "present_perfect",
   "future_goals",
   "connecting_ideas",
 ]);

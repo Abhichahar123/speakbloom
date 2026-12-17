@@ -66,6 +66,12 @@ SKILLS: dict[SkillId, Skill] = {
         "Finished actions ('I finished', 'I went').",
         ("Last year, I ____.",),
     ),
+    "present_perfect": Skill(
+        "Have + past participle",
+        "Things done or not done up to now: have/has + the verb's third form "
+        "('I have finished', 'I have not gone yet'; not 'I have not studying' or 'I have went').",
+        ("I have already ____.", "I have not ____ yet."),
+    ),
     "future_goals": Skill(
         "Talking about goals",
         "Plans and hopes for the future.",

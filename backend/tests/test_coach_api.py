@@ -9,6 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import create_app
+from app.prompts import ANALYSIS_PROMPT_VERSION
 from app.schemas import Lesson
 from tests.conftest import make_services, make_settings
 from tests.factories import (
@@ -83,7 +84,7 @@ def test_analyze_returns_ranked_grounded_feedback_and_a_lesson(
     assert (data["source"], data["model"], data["prompt_version"]) == (
         "live",
         "fake-analysis-model",
-        "analysis-v1",
+        ANALYSIS_PROMPT_VERSION,
     )
     assert data["status"] == "ready"
     # The model listed the optional phrasing first; the engine puts the real error first.

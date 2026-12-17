@@ -27,7 +27,7 @@ What was verified in this build, and what was not. Details are in [`PROGRESS.md`
 | Both demo journeys in a real browser | ✅ Playwright + Chromium against the real server, no AI keys |
 | Live speech-to-text (Sarvam `saaras:v4`) | ✅ Called through `/api/transcribe`, **on synthetic audio only** |
 | Live analysis (Gemini) | ✅ **Verified on 2026-12-17** with `gemini-3.5-flash-lite`: three real recordings went Sarvam → Gemini → evidence validator → feedback, with nothing rejected. Google's "busy" replies (HTTP 503) were retried and recovered. `gemini-3.8-flash` and the other Flash models were overloaded that day, which is why the default changed. See [Troubleshooting live feedback](#troubleshooting-live-feedback). |
-| Live practice evaluation (Gemini) | ⚠️ **Not seen live yet.** Tested against mocked HTTP responses only; attempts that rules can decide never call the model. |
+| Live practice evaluation (Gemini) | ✅ **Seen working once (2026-12-17):** a new sentence on the "I have not ____ yet." pattern was judged by `gemini-3.5-flash-lite` as a success, and help stepped down. One attempt is a smoke test, not a measure of accuracy. |
 | Docker image | ⚠️ **Not built.** The sandbox couldn't pull base images (Docker Hub rate limit, other registries blocked). The runtime stage's steps were reproduced outside Docker and worked. |
 | Real learners, real accents | ❌ Not tested. No accuracy or latency claims are made anywhere. |
 
@@ -362,9 +362,8 @@ Deliberate mutations were used to check that key tests can fail: treating *uncer
 *needs_help*, labelling demo results as live, letting saved history rank demo feedback, and
 colouring a missed attempt green each made tests fail.
 
-**Latest actual results (2026-12-17):** backend 237 passed; all backend linters and type checks
-clean. Frontend unchanged since 2026-12-16: 75 passed in 8 files, linters and type checks clean,
-production build succeeded. Browser run of both demo journeys (2026-12-16): 0
+**Latest actual results (2026-12-17):** backend 237 passed; frontend 75 passed in 8 files; all
+linters and type checks clean; production build succeeded. Browser run of both demo journeys (2026-12-16): 0
 console errors, every response labelled `demo_fixture`, LocalStorage untouched.
 
 ## Deployment
@@ -405,10 +404,16 @@ Without Docker: build the frontend, set `FRONTEND_DIST_DIR`, and run uvicorn as 
 
 ## Known limitations
 
-- **Live Gemini is only partly verified.** Analysis worked on three real recordings with
-  `gemini-3.5-flash-lite` (2026-12-17); practice evaluation has not been seen live. Google often
-  answered HTTP 503 ("high demand") that day; retries recovered, but a longer spike shows
-  learners a "try again in a moment" message.
+- **Live Gemini is lightly verified.** With `gemini-3.5-flash-lite` (2026-12-17), analysis worked
+  on several real recordings and one practice attempt was judged live. Google often answered
+  HTTP 503 ("high demand") that day; retries recovered, but a longer spike shows learners a
+  "try again in a moment" message.
+- **The smaller model makes small teaching slips.** In one live run it explained "have not
+  studied" as "past tense" (it is the past participle). The prompt now asks for correct terms
+  (`analysis-v2`), which has not been checked live yet.
+- **Answers are checked for language, not relevance.** An answer that doesn't address the
+  question (e.g. "Hello, how are you?" to "Tell me about yourself") can still be called well
+  communicated.
 - **Demo fixtures are hand-written,** so they show the intended model behaviour, not measured
   behaviour.
 - **STT was checked on synthetic voices,** not real learners or phone microphones. It made fluent

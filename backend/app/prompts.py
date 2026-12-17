@@ -13,7 +13,7 @@ import re
 
 from app.coaching.skills import catalog_for_prompt
 
-ANALYSIS_PROMPT_VERSION = "analysis-v1"
+ANALYSIS_PROMPT_VERSION = "analysis-v2"
 EVALUATION_PROMPT_VERSION = "evaluation-v1"
 
 COACH_PRINCIPLES = """\
@@ -84,7 +84,9 @@ it. "Mujhe coding pasand hai" -> "I like coding."
   * pattern_chunks: 2-4 short pieces that build improved_expression in order, for a \
 learner who needs smaller steps: ["I like", "software development"].
   * explanation: why, in one or two short sentences. For bridges, connect the Hindi \
-structure to the English one ("'Mujhe ___ pasand hai' becomes 'I like ___'").
+structure to the English one ("'Mujhe ___ pasand hai' becomes 'I like ___'"). Name \
+grammar correctly: after have/has/had comes the past participle (third form: done, gone, \
+studied), not the past tense.
   * hint: a clue that helps them produce it themselves WITHOUT giving the full answer: \
 "'Belong' is already an action word, so it doesn't need 'am'."
   * hint_frame: improved_expression with the key word(s) replaced by ___ (three \

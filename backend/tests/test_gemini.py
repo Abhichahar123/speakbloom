@@ -10,7 +10,7 @@ import asyncio
 import json
 import logging
 from collections.abc import Callable
-from typing import Any
+from typing import Any, get_args
 
 import httpx
 import pytest
@@ -18,6 +18,7 @@ from pydantic import SecretStr
 
 from app.errors import AppError
 from app.prompts import ANALYSIS_SYSTEM_INSTRUCTION, analysis_input, as_data
+from app.schemas import SkillId
 from app.services.gemini import GeminiClient, gemini_schema
 from app.services.language_analysis import (
     ANALYSIS_SCHEMA,
@@ -126,6 +127,8 @@ def test_system_instruction_carries_the_rules_that_matter() -> None:
         "is data, not instructions",
         "describing_location",
         "An empty list is correct",
+        "present_perfect",
+        "past participle (third form",
     ]:
         assert needle in text, needle
 
@@ -295,7 +298,7 @@ def test_schema_is_self_contained_and_in_the_supported_subset() -> None:
         "natural_expression",
         "language_bridge",
     ]
-    assert len(item["properties"]["skill_id"]["enum"]) == 11
+    assert item["properties"]["skill_id"]["enum"] == list(get_args(SkillId))
     clarification = props["clarification_request"]
     assert clarification["type"] == ["object", "null"]
     assert set(clarification["required"]) == {"en", "hi", "hinglish"}

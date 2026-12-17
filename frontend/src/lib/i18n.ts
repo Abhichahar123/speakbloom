@@ -69,7 +69,7 @@ const en = {
     needs_another_attempt: "Needs another practice attempt",
   } satisfies Record<ProgressLabel, string>,
   demonstrated: {
-    guided_repetition: "You repeated it after the model. That's guided repetition, not yet using it on your own.",
+    guided_repetition: "This was the listen-and-repeat step, so it counts as practice with help, not yet on your own.",
     assisted_recall: "You said it with some help.",
     independent_application: "You used it on your own, in a new answer.",
     not_yet: "Not there yet. That's what practice is for.",
@@ -147,7 +147,7 @@ const hi: Strings = {
     needs_another_attempt: "एक और कोशिश करनी है",
   },
   demonstrated: {
-    guided_repetition: "आपने सुनकर दोहराया। यह मदद के साथ दोहराना है, अभी खुद से इस्तेमाल करना नहीं।",
+    guided_repetition: "यह सुनकर दोहराने वाला कदम था, इसलिए इसे मदद के साथ अभ्यास माना गया है, अभी खुद से नहीं।",
     assisted_recall: "आपने थोड़ी मदद से बोला।",
     independent_application: "आपने इसे खुद, एक नए जवाब में इस्तेमाल किया।",
     not_yet: "अभी पूरा नहीं हुआ। अभ्यास इसी के लिए है।",
@@ -224,7 +224,8 @@ const hinglish: Strings = {
     needs_another_attempt: "Ek aur koshish karni hai",
   },
   demonstrated: {
-    guided_repetition: "Aapne sunkar dohraya. Yeh madad ke saath dohrana hai, abhi khud se use karna nahi.",
+    guided_repetition:
+      "Yeh sunkar dohrane wala step tha, isliye ise madad ke saath practice maana gaya hai, abhi khud se nahi.",
     assisted_recall: "Aapne thodi madad se bola.",
     independent_application: "Aapne ise khud, ek naye jawab mein use kiya.",
     not_yet: "Abhi poora nahi hua. Practice isi ke liye hai.",
@@ -300,6 +301,11 @@ export const SKILL_TITLES: Record<SkillId, LocalizedText> = {
   },
   simple_present: { en: "Present-tense verbs", hi: "वर्तमान काल की क्रियाएँ", hinglish: "Present tense verbs" },
   simple_past: { en: "Past-tense verbs", hi: "भूतकाल की क्रियाएँ", hinglish: "Past tense verbs" },
+  present_perfect: {
+    en: "Have + past participle",
+    hi: "have + क्रिया का तीसरा रूप",
+    hinglish: "Have + verb ki third form",
+  },
   future_goals: {
     en: "Talking about goals",
     hi: "अपने लक्ष्यों के बारे में बोलना",

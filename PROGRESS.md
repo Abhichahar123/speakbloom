@@ -9,7 +9,7 @@ Read with `ASSIGNMENT.md` and `PLAN.md`. Only verified facts go here.
 | M0 Research and planning | ✅ done |
 | M1 Setup and API contracts | ✅ done |
 | M2 Audio and transcription | ✅ done |
-| M3 Analysis and evidence | ✅ done (live analysis verified 2026-12-17; live evaluation not yet) |
+| M3 Analysis and evidence | ✅ done (live analysis and one live evaluation seen 2026-12-17) |
 | M4 Coaching engine and evaluation | ✅ done |
 | M5 Memory and frontend | ✅ done |
 | M6 Demo and integration tests | ✅ done |
@@ -154,12 +154,37 @@ produced fluent substitutions, which is why confirmation is mandatory.
   `clarity=clear`, improvements 0/1/1, successes 1/1/1, `rejected={}`,
   `repaired={}`. Two of the three needed retries after HTTP 503 (one and
   two retries), which recovered. No `/api/evaluate` call yet.
+- Live practice (2026-12-17, same machine): analysis of "I have not
+  studying anything yet" gave grammar → "I have not studied anything yet",
+  pattern "I have not ____ yet.". At the listen-and-repeat step the
+  learner said a new sentence, "I have not done my homework yet."; the UI
+  showed "Checked with AI (gemini-3.5-flash-lite)", success, "Completed
+  with help", "Next: a little less help". First live evaluation seen.
+  Three defects showed up and were fixed the same day:
+  1. The result said "You repeated it after the model" for any success at
+     the guided step, though nothing checks that; it now describes the
+     step instead (all three languages).
+  2. No skill fitted have + past participle, so the model filed it under
+     `simple_present` ("Present-tense verbs"). Added `present_perfect`
+     (a new id; existing ids are never renamed).
+  3. The explanation called "studied" after "have not" the past tense.
+     The analysis prompt (`analysis-v2`) now names the past participle.
+     Not yet checked live.
+- Observed, not fixed: an answer that ignores the question ("Hello, how
+  are you?" to "Tell me about yourself") got no improvements and "Well
+  communicated"; relevance isn't judged.
 - STT check used synthetic audio, not real learners.
 - No pronunciation assessment (by design: nothing validated exists here).
 
 ## Test results
 
 Actual runs, newest first.
+
+- 2026-12-17 after the live-practice fixes: backend `pytest` 237 passed;
+  `ruff`, `ruff format --check`, `mypy` clean. Frontend `vitest` 75
+  passed (8 files); typecheck and lint exit 0; `prettier --check` clean;
+  build succeeded (JS 300.88 kB, gzip 93.45 kB). Contract parity test
+  confirms both sides list the same 12 skills.
 
 - 2026-12-17 after changing the default model: backend `pytest` 237
   passed; `ruff`, `ruff format --check`, `mypy` clean.

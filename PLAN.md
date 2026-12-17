@@ -58,7 +58,7 @@ Sarvam call succeeds through the API.
 
 ### M3: Language analysis and evidence validation
 - `prompts.py`: shared principles block plus task blocks, versioned
-  (`analysis-v1`, `evaluation-v1`).
+  (`analysis-v1`, `evaluation-v1`; analysis is `analysis-v2` since 2026-12-17).
 - `gemini.py`: Interactions client, `store: false`, `thinking_level` from env,
   parses `steps[type=model_output]`, handles non-`completed` statuses, retries.
 - `evidence.py`: NFKC + casefold + quote unification + punctuation-insensitive

@@ -49,6 +49,7 @@ SkillId = Literal[
     "describing_family",
     "simple_present",
     "simple_past",
+    "present_perfect",
     "future_goals",
     "connecting_ideas",
 ]

@@ -134,6 +134,9 @@ describe("App", () => {
 
     expect(await screen.findByText("You said it correctly.")).toBeInTheDocument();
     expect(screen.getByText("Completed with help")).toBeInTheDocument();
+    // Describes the step, never claims the learner repeated (a new sentence counts too).
+    expect(screen.getByText(/This was the listen-and-repeat step/)).toBeInTheDocument();
+    expect(screen.queryByText(/You repeated it/)).not.toBeInTheDocument();
     expect(screen.getByText("Next: a little less help.")).toBeInTheDocument();
 
     const evaluateBody = calls.find((call) => call.path === "/api/evaluate")?.body as Record<string, unknown>;
