@@ -21,12 +21,12 @@ What was verified in this build, and what was not. Details are in [`PROGRESS.md`
 
 | Area | Status |
 | --- | --- |
-| Backend tests (`pytest`) | ✅ 228 passed; `ruff`, `ruff format --check`, `mypy --strict` (app) clean |
+| Backend tests (`pytest`) | ✅ 231 passed; `ruff`, `ruff format --check`, `mypy --strict` (app) clean |
 | Frontend tests (`vitest`) | ✅ 75 passed; `tsc`, `eslint`, `prettier --check` clean |
 | Production frontend build | ✅ `npm run build` succeeds (JS 300.66 kB, gzip 93.37 kB) |
 | Both demo journeys in a real browser | ✅ Playwright + Chromium against the real server, no AI keys |
 | Live speech-to-text (Sarvam `saaras:v4`) | ✅ Called through `/api/transcribe`, **on synthetic audio only** |
-| Live analysis and evaluation (Gemini) | ⚠️ **Not verified.** No Gemini key was available while building. The client follows the documented API and is tested against mocked HTTP responses only. The first live run (2026-12-17) got HTTP 503 from Google on every try; the cause is not known yet. See [Troubleshooting live feedback](#troubleshooting-live-feedback). |
+| Live analysis and evaluation (Gemini) | ⚠️ **Not verified.** No Gemini key was available while building. The client follows the documented API and is tested against mocked HTTP responses only. The first live runs (2026-12-17) failed on Google's side: `gemini-3.8-flash` answered HTTP 503 "currently experiencing high demand" on `v1beta`, and `v1` gave no answer within 60 s. See [Troubleshooting live feedback](#troubleshooting-live-feedback). |
 | Docker image | ⚠️ **Not built.** The sandbox couldn't pull base images (Docker Hub rate limit, other registries blocked). The runtime stage's steps were reproduced outside Docker and worked. |
 | Real learners, real accents | ❌ Not tested. No accuracy or latency claims are made anywhere. |
 
@@ -86,9 +86,10 @@ cd backend && uv run python -m app.check_gemini
 
 It sends four requests, from a one-word reply up to the real feedback request, and prints Google's
 HTTP status, error code and message for the first one that fails. If your settings fail, it tries
-the other API version (`v1beta`) and two other Flash models from Google's model list. If one of
-them passes every step, it prints the `.env` line to add (`GEMINI_BASE_URL=...` or
-`GEMINI_MODEL=...`). The server log also shows Google's error code and message for rate-limit and
+each Flash model from Google's model list on both API versions (`v1`, `v1beta`), waiting at most
+25 s for the one-word reply. For the first one that passes every step, it prints the `.env` lines
+to add (`GEMINI_BASE_URL=...` and/or `GEMINI_MODEL=...`). If every failure was Google being busy
+(HTTP 429/5xx or no answer), it says so. The server log also shows Google's error code and message for rate-limit and
 server errors (HTTP 429 and 5xx).
 
 ## The two demo journeys
@@ -356,7 +357,7 @@ Deliberate mutations were used to check that key tests can fail: treating *uncer
 *needs_help*, labelling demo results as live, letting saved history rank demo feedback, and
 colouring a missed attempt green each made tests fail.
 
-**Latest actual results (2026-12-17):** backend 228 passed; all backend linters and type checks
+**Latest actual results (2026-12-17):** backend 231 passed; all backend linters and type checks
 clean. Frontend unchanged since 2026-12-16: 75 passed in 8 files, linters and type checks clean,
 production build succeeded. Browser run of both demo journeys (2026-12-16): 0
 console errors, every response labelled `demo_fixture`, LocalStorage untouched.
@@ -400,8 +401,8 @@ Without Docker: build the frontend, set `FRONTEND_DIST_DIR`, and run uvicorn as 
 ## Known limitations
 
 - **Live Gemini is unverified.** The integration follows the documentation read on 2026-12-16 and
-  is tested against mocked responses only. The first live run (2026-12-17) got HTTP 503 from
-  Google on every try, and the cause is not known yet. Schema or prompt issues may still appear
+  is tested against mocked responses only. The first live runs (2026-12-17) failed because
+  Google reported `gemini-3.8-flash` as overloaded (HTTP 503, "high demand"). Schema or prompt issues may still appear
   once requests go through.
 - **Demo fixtures are hand-written,** so they show the intended model behaviour, not measured
   behaviour.

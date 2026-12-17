@@ -123,12 +123,26 @@ produced fluent substitutions, which is why confirmation is mandatory.
   repeated attempts minutes apart. Sarvam worked in the same run. Cause
   not known yet: the old log printed `status=unknown` and dropped
   Google's message. `app.check_gemini` was added to find out.
+- First run of `check-gemini` on that machine (2026-12-17): `v1` gave no
+  answer within 60 s to a one-word request for `gemini-3.8-flash`,
+  `gemini-3.7-flash` and `gemini-3.5-flash`; `v1beta` answered in 2.7 s
+  with HTTP 503 `service_unavailable`: "gemini-3.8-flash is currently
+  experiencing high demand, spikes in demand are usually temporary". So
+  the failure is Google's capacity, not the key or the request. Other
+  models were not tried on `v1beta` in that run; the check now tries
+  every documented Flash model on both versions.
 - STT check used synthetic audio, not real learners.
 - No pronunciation assessment (by design: nothing validated exists here).
 
 ## Test results
 
 Actual runs, newest first.
+
+- 2026-12-17 after widening the check: backend `pytest` 231 passed;
+  `ruff`, `ruff format --check`, `mypy` clean. Check run live with a fake
+  key: all 12 model/version pairs answered HTTP 400 `INVALID_ARGUMENT`,
+  reported as refused, not busy. Mutation check: calling every failure
+  "busy" made a test fail.
 
 - 2026-12-17 after the Gemini error fix: backend `pytest` 228 passed;
   `ruff`, `ruff format --check`, `mypy` clean. Frontend not changed.

@@ -5,9 +5,9 @@
 
 Sends a few requests, from the simplest up to the real feedback request, and
 prints what Gemini answered at each step, including its error code and message.
-If your settings fail, the same steps run for a few documented alternatives (the
-other API version, other Flash models), so a change to ``.env`` can be based on
-evidence. Only a fixed sample answer is sent, never learner data, nothing is
+If your settings fail, the same steps run for documented alternatives (each Flash
+model on both API versions) until one passes every step, so a change to ``.env``
+can be based on evidence. Only a fixed sample answer is sent, never learner data, nothing is
 retried, and the API key is never printed.
 """
 
@@ -38,18 +38,28 @@ TINY_SCHEMA = {
     "properties": {"word": {"type": "string"}},
     "required": ["word"],
 }
-# Models from the Interactions API model list (aistudio.google.com docs, read 2026-12-16).
-OTHER_MODELS = ("gemini-3.7-flash", "gemini-3.5-flash")
+# Models from the Interactions API model list (aistudio.google.com docs, read 2026-12-16),
+# newest first. Each is only recommended after passing the app's exact request.
+OTHER_MODELS = (
+    "gemini-3.7-flash",
+    "gemini-3.6-flash",
+    "gemini-3.5-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-2.5-flash",
+)
 # The docs' own examples call v1beta; v1 is documented as supporting Interactions too.
 API_VERSIONS = {"/v1": "/v1beta", "/v1beta": "/v1"}
+# A one-word reply that takes longer than this is no use to the app anyway.
+QUICK_TIMEOUT_SECONDS = 25.0
 TIMEOUT_SECONDS = 60.0
+BUSY_STATUSES = frozenset({429, 500, 502, 503, 504})
 
 
 @dataclass(frozen=True)
 class Candidate:
     label: str
     settings: Settings
-    env_line: str | None  # what to put in .env to use it; None for the current settings
+    env_lines: tuple[str, ...]  # what to put in .env to use it; empty for your settings
 
 
 @dataclass(frozen=True)
@@ -57,31 +67,30 @@ class Step:
     name: str
     ok: bool
     detail: str
+    busy: bool = False  # Google overloaded or not answering, rather than refusing
 
 
 def candidates(settings: Settings) -> list[Candidate]:
-    found = [Candidate(f"Your settings: {settings.gemini_model}", settings, None)]
+    """Your settings first, then each model on your API version and then the other one."""
     base = settings.gemini_base_url.rstrip("/")
+    bases = [base]
     for suffix, other in API_VERSIONS.items():
         if base.endswith(suffix):
-            other_base = base[: -len(suffix)] + other
-            found.append(
-                Candidate(
-                    f"Same model on the other API version: {other_base}",
-                    settings.model_copy(update={"gemini_base_url": other_base}),
-                    f"GEMINI_BASE_URL={other_base}",
-                )
-            )
+            bases.append(base[: -len(suffix)] + other)
             break
-    for model in OTHER_MODELS:
-        if model != settings.gemini_model:
-            found.append(
-                Candidate(
-                    f"Another model: {model}",
-                    settings.model_copy(update={"gemini_model": model}),
-                    f"GEMINI_MODEL={model}",
-                )
-            )
+    models = [settings.gemini_model, *(m for m in OTHER_MODELS if m != settings.gemini_model)]
+    found = []
+    for model in models:
+        for url in bases:
+            lines = []
+            if url != base:
+                lines.append(f"GEMINI_BASE_URL={url}")
+            if model != settings.gemini_model:
+                lines.append(f"GEMINI_MODEL={model}")
+            version = url.rsplit("/", 1)[-1]
+            label = f"{model} on {version}" + ("" if lines else " (your settings)")
+            update = {"gemini_base_url": url, "gemini_model": model}
+            found.append(Candidate(label, settings.model_copy(update=update), tuple(lines)))
     return found
 
 
@@ -122,15 +131,20 @@ def steps_for(settings: Settings) -> list[tuple[str, dict[str, Any]]]:
 
 
 async def run_step(
-    client: httpx.AsyncClient, url: str, key: str, name: str, body: dict[str, Any]
+    client: httpx.AsyncClient,
+    url: str,
+    key: str,
+    name: str,
+    body: dict[str, Any],
+    wait_seconds: float = TIMEOUT_SECONDS,
 ) -> Step:
     started = time.monotonic()
     try:
         response = await client.post(
-            url, headers={"x-goog-api-key": key}, json=body, timeout=TIMEOUT_SECONDS
+            url, headers={"x-goog-api-key": key}, json=body, timeout=wait_seconds
         )
     except httpx.TimeoutException:
-        return Step(name, False, f"no answer within {TIMEOUT_SECONDS:.0f} s")
+        return Step(name, False, f"no answer within {wait_seconds:.0f} s", busy=True)
     except httpx.HTTPError as error:
         return Step(name, False, f"network error ({type(error).__name__}): could not reach Google")
     seconds = time.monotonic() - started
@@ -144,6 +158,7 @@ async def run_step(
             False,
             f"HTTP {response.status_code} after {seconds:.1f} s; code={code}; "
             f"message={message[:400]}",
+            busy=response.status_code in BUSY_STATUSES,
         )
     try:
         payload = response.json()
@@ -170,16 +185,17 @@ def _output_text(payload: Any) -> str:
 
 async def check_candidate(
     client: httpx.AsyncClient, candidate: Candidate, key: str, out: Out
-) -> bool:
-    """Runs the steps in order and stops at the first failure."""
+) -> Step | None:
+    """Runs the steps in order and stops at the first failure, which it returns."""
     url = interactions_url(candidate.settings)
     out(f"\n{candidate.label}")
-    for name, body in steps_for(candidate.settings):
-        step = await run_step(client, url, key, name, body)
+    for index, (name, body) in enumerate(steps_for(candidate.settings)):
+        wait = QUICK_TIMEOUT_SECONDS if index == 0 else TIMEOUT_SECONDS
+        step = await run_step(client, url, key, name, body, wait)
         out(f"   {'OK    ' if step.ok else 'FAILED'} {step.name}: {step.detail}")
         if not step.ok:
-            return False
-    return True
+            return step
+    return None
 
 
 async def run_check(settings: Settings, client: httpx.AsyncClient, out: Out = print) -> int:
@@ -193,20 +209,34 @@ async def run_check(settings: Settings, client: httpx.AsyncClient, out: Out = pr
 
     say(f"Checking Gemini at {interactions_url(settings)}")
     say("Only a fixed sample answer is sent. Your API key is not printed.")
+    say("If your settings fail, other models are tried too. This can take a few minutes.")
 
     current, *alternatives = candidates(settings)
-    if await check_candidate(client, current, key, say):
+    first = await check_candidate(client, current, key, say)
+    if first is None:
         say("\nGemini works with your settings right now.")
         say("If the app still fails, run this again when it does and send the output.")
         return 0
 
+    failures = [first]
     for candidate in alternatives:
-        if await check_candidate(client, candidate, key, say):
+        failure = await check_candidate(client, candidate, key, say)
+        if failure is None:
             say(f"\nYour settings failed, but this passed every step just now: {candidate.label}")
-            say("To use it, add this line to your .env file, then restart the app:")
-            say(f"   {candidate.env_line}")
+            say("To use it, add these lines to your .env file, then restart the app:")
+            for line in candidate.env_lines:
+                say(f"   {line}")
             return 1
-    say("\nNothing passed every step. Send this whole output so the cause can be found.")
+        failures.append(failure)
+
+    say("\nNothing passed every step.")
+    if all(failure.busy for failure in failures):
+        say("Every failure was Google being busy or not answering (HTTP 429/5xx or no answer),")
+        say("not a problem with your key or this app. Try again later; the demo journeys work")
+        say("meanwhile.")
+    else:
+        say("Google refused at least one request (see the codes above).")
+    say("Send this whole output so the cause can be found.")
     return 1
 
 
