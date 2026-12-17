@@ -42,6 +42,7 @@ TINY_SCHEMA = {
 # Models from the Interactions API model list (aistudio.google.com docs, read 2026-12-16),
 # newest first. Each is only recommended after passing the app's exact request.
 OTHER_MODELS = (
+    "gemini-3.8-flash",
     "gemini-3.7-flash",
     "gemini-3.6-flash",
     "gemini-3.5-flash",

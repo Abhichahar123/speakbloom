@@ -9,7 +9,7 @@ Read with `ASSIGNMENT.md` and `PLAN.md`. Only verified facts go here.
 | M0 Research and planning | ✅ done |
 | M1 Setup and API contracts | ✅ done |
 | M2 Audio and transcription | ✅ done |
-| M3 Analysis and evidence | ✅ done (live Gemini unverified) |
+| M3 Analysis and evidence | ✅ done (live analysis verified 2026-12-17; live evaluation not yet) |
 | M4 Coaching engine and evaluation | ✅ done |
 | M5 Memory and frontend | ✅ done |
 | M6 Demo and integration tests | ✅ done |
@@ -105,6 +105,11 @@ produced fluent substitutions, which is why confirmation is mandatory.
 - 2026-12-16: Practice-step indicator shows position only (no ticks):
   lessons can start at HINT or step back, so a lower step isn't evidence
   it was done. Result evidence is green only for a success.
+- 2026-12-17: Default model `gemini-3.5-flash-lite` (was `gemini-3.8-flash`),
+  agreed with the owner: it was the only model that passed the full live
+  request, while 3.8 and the other Flash models were overloaded. Smaller
+  model, so feedback may be simpler. `check-gemini` still tries 3.8 first
+  among the alternatives.
 
 ## Limitations (running list)
 
@@ -143,12 +148,21 @@ produced fluent substitutions, which is why confirmation is mandatory.
   showed the model as `GEMINI_MODEL=gemini-3.5-flash-lite`, i.e. the
   `.env` line had the name written twice. Settings now reject a model
   name that isn't a plain id, at startup, without echoing the value.
+- With the line fixed (2026-12-17, 12:45–12:49 machine time): three real
+  recordings went Sarvam → Gemini (`gemini-3.5-flash-lite`, `v1`) →
+  validator → `POST /api/analyze` 200. Validator log for each:
+  `clarity=clear`, improvements 0/1/1, successes 1/1/1, `rejected={}`,
+  `repaired={}`. Two of the three needed retries after HTTP 503 (one and
+  two retries), which recovered. No `/api/evaluate` call yet.
 - STT check used synthetic audio, not real learners.
 - No pronunciation assessment (by design: nothing validated exists here).
 
 ## Test results
 
 Actual runs, newest first.
+
+- 2026-12-17 after changing the default model: backend `pytest` 237
+  passed; `ruff`, `ruff format --check`, `mypy` clean.
 
 - 2026-12-17 after validating `GEMINI_MODEL`: backend `pytest` 236
   passed; `ruff`, `ruff format --check`, `mypy` clean. Importing the app

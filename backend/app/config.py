@@ -38,8 +38,11 @@ class Settings(BaseSettings):
     # Language analysis: Gemini Interactions API v1 (aistudio.google.com docs).
     gemini_api_key: SecretStr | None = None
     gemini_base_url: str = "https://generativelanguage.googleapis.com/v1"
-    gemini_model: str = "gemini-3.8-flash"
-    # gemini-3.8-flash accepts low | medium | high; "minimal" is rejected.
+    # The only model that passed the full live request on 2026-12-17; gemini-3.8-flash
+    # and the other Flash models were overloaded then. See PROGRESS.md.
+    gemini_model: str = "gemini-3.5-flash-lite"
+    # "low" worked live with gemini-3.5-flash-lite. gemini-3.8-flash documents
+    # low | medium | high and rejects "minimal".
     gemini_thinking_level: Literal["low", "medium", "high"] = "low"
     gemini_max_output_tokens: int = Field(default=8192, ge=512, le=65536)
     llm_timeout_seconds: float = 40.0

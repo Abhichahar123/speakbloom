@@ -21,12 +21,13 @@ What was verified in this build, and what was not. Details are in [`PROGRESS.md`
 
 | Area | Status |
 | --- | --- |
-| Backend tests (`pytest`) | ✅ 236 passed; `ruff`, `ruff format --check`, `mypy --strict` (app) clean |
+| Backend tests (`pytest`) | ✅ 237 passed; `ruff`, `ruff format --check`, `mypy --strict` (app) clean |
 | Frontend tests (`vitest`) | ✅ 75 passed; `tsc`, `eslint`, `prettier --check` clean |
 | Production frontend build | ✅ `npm run build` succeeds (JS 300.66 kB, gzip 93.37 kB) |
 | Both demo journeys in a real browser | ✅ Playwright + Chromium against the real server, no AI keys |
 | Live speech-to-text (Sarvam `saaras:v4`) | ✅ Called through `/api/transcribe`, **on synthetic audio only** |
-| Live analysis and evaluation (Gemini) | ⚠️ **Not verified.** No Gemini key was available while building. The client follows the documented API and is tested against mocked HTTP responses only. The first live runs (2026-12-17) failed on Google's side: `gemini-3.8-flash` answered HTTP 503 "currently experiencing high demand" on `v1beta`, and `v1` gave no answer within 60 s. See [Troubleshooting live feedback](#troubleshooting-live-feedback). |
+| Live analysis (Gemini) | ✅ **Verified on 2026-12-17** with `gemini-3.5-flash-lite`: three real recordings went Sarvam → Gemini → evidence validator → feedback, with nothing rejected. Google's "busy" replies (HTTP 503) were retried and recovered. `gemini-3.8-flash` and the other Flash models were overloaded that day, which is why the default changed. See [Troubleshooting live feedback](#troubleshooting-live-feedback). |
+| Live practice evaluation (Gemini) | ⚠️ **Not seen live yet.** Tested against mocked HTTP responses only; attempts that rules can decide never call the model. |
 | Docker image | ⚠️ **Not built.** The sandbox couldn't pull base images (Docker Hub rate limit, other registries blocked). The runtime stage's steps were reproduced outside Docker and worked. |
 | Real learners, real accents | ❌ Not tested. No accuracy or latency claims are made anywhere. |
 
@@ -164,7 +165,7 @@ flowchart LR
     FIX[Demo fixtures]
   end
   STT[Sarvam saaras:v4]
-  LLM[Gemini 3.8 Flash<br/>Interactions API, store:false]
+  LLM[Gemini 3.5 Flash-Lite<br/>Interactions API, store:false]
 
   REC -->|audio| AUD --> STT
   UI -->|confirmed transcript| VAL
@@ -283,6 +284,7 @@ The model proposes; code decides what reaches the learner (`backend/app/coaching
 | --- | --- | --- |
 | Rules, not the LLM, choose help level and focus | Predictable, testable, explainable; no "the model felt like it" | Rules are coarse; tuning needs real learner data |
 | Gemini Interactions API v1 over `generateContent` | Google's recommended path for new work; GA on v1 | Stores requests by default, so every call sends `store: false` |
+| `gemini-3.5-flash-lite` as the default model | The only model that passed the full request live on 2026-12-17; `gemini-3.8-flash` and the other Flash models were overloaded or not answering | A smaller model, so feedback may be simpler; set `GEMINI_MODEL` to change it |
 | Direct REST with httpx, no SDKs | Two small endpoints; explicit timeouts, retries, easy mocking | Hand-maintained request shapes |
 | Sarvam `codemix` mode | On test audio it kept "I am belong" and kept English in Latin script ([evaluation](docs/stt-evaluation.md)) | Tested on synthetic audio only |
 | All three explanation languages in one call | Switching language never changes the lesson | Larger responses |
@@ -321,7 +323,7 @@ All are documented in [`.env.example`](.env.example). Only the two keys lack wor
 | `SARVAM_API_KEY` | — | Enables `/api/transcribe` |
 | `GEMINI_API_KEY` | — | Enables live analysis and evaluation |
 | `SARVAM_STT_MODEL`, `SARVAM_STT_MODE` | `saaras:v4`, `codemix` | STT model and output mode |
-| `GEMINI_MODEL`, `GEMINI_THINKING_LEVEL` | `gemini-3.8-flash`, `low` | Analysis model and thinking level |
+| `GEMINI_MODEL`, `GEMINI_THINKING_LEVEL` | `gemini-3.5-flash-lite`, `low` | Analysis model and thinking level |
 | `GEMINI_BASE_URL` | `https://generativelanguage.googleapis.com/v1` | Gemini API version (`.../v1beta` also serves Interactions) |
 | `STT_TIMEOUT_SECONDS`, `LLM_TIMEOUT_SECONDS` | `30`, `40` | Per-attempt timeouts |
 | `PROVIDER_MAX_RETRIES`, `PROVIDER_BUDGET_SECONDS` | `2`, `55` | Retries and their total time budget |
@@ -360,7 +362,7 @@ Deliberate mutations were used to check that key tests can fail: treating *uncer
 *needs_help*, labelling demo results as live, letting saved history rank demo feedback, and
 colouring a missed attempt green each made tests fail.
 
-**Latest actual results (2026-12-17):** backend 236 passed; all backend linters and type checks
+**Latest actual results (2026-12-17):** backend 237 passed; all backend linters and type checks
 clean. Frontend unchanged since 2026-12-16: 75 passed in 8 files, linters and type checks clean,
 production build succeeded. Browser run of both demo journeys (2026-12-16): 0
 console errors, every response labelled `demo_fixture`, LocalStorage untouched.
@@ -403,10 +405,10 @@ Without Docker: build the frontend, set `FRONTEND_DIST_DIR`, and run uvicorn as 
 
 ## Known limitations
 
-- **Live Gemini is unverified.** The integration follows the documentation read on 2026-12-16 and
-  is tested against mocked responses only. The first live runs (2026-12-17) failed because
-  Google reported `gemini-3.8-flash` as overloaded (HTTP 503, "high demand"). Schema or prompt issues may still appear
-  once requests go through.
+- **Live Gemini is only partly verified.** Analysis worked on three real recordings with
+  `gemini-3.5-flash-lite` (2026-12-17); practice evaluation has not been seen live. Google often
+  answered HTTP 503 ("high demand") that day; retries recovered, but a longer spike shows
+  learners a "try again in a moment" message.
 - **Demo fixtures are hand-written,** so they show the intended model behaviour, not measured
   behaviour.
 - **STT was checked on synthetic voices,** not real learners or phone microphones. It made fluent

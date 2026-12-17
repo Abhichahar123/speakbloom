@@ -56,6 +56,10 @@ def on_v1beta(request: httpx.Request) -> bool:
     return request.url.path.startswith("/v1beta/")
 
 
+def pair_count(configured: str) -> int:
+    return 2 * len({configured, *OTHER_MODELS})
+
+
 def test_candidates_try_each_model_on_your_version_then_the_other() -> None:
     found = candidates(make_settings(gemini_model="gemini-3.8-flash"))
     assert [c.label for c in found[:4]] == [
@@ -64,7 +68,7 @@ def test_candidates_try_each_model_on_your_version_then_the_other() -> None:
         "gemini-3.7-flash on v1",
         "gemini-3.7-flash on v1beta",
     ]
-    assert len(found) == 2 * (1 + len(OTHER_MODELS))
+    assert len(found) == pair_count("gemini-3.8-flash")
     assert found[0].env_lines == ()
     assert found[3].env_lines == (V1BETA, "GEMINI_MODEL=gemini-3.7-flash")
 
@@ -110,6 +114,18 @@ def test_other_api_version_is_suggested_when_only_it_works() -> None:
     assert "GEMINI_MODEL=" not in output
 
 
+def test_default_model_falls_back_to_trying_the_larger_one() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if model_of(request) == "gemini-3.8-flash":
+            return ok()
+        return httpx.Response(503, json=HIGH_DEMAND)
+
+    code, output, _ = run(handler)
+    assert code == 1
+    assert "gemini-3.5-flash-lite on v1 (your settings)" in output
+    assert "GEMINI_MODEL=gemini-3.8-flash" in output
+
+
 def test_the_users_case_v1_hangs_and_the_model_is_overloaded() -> None:
     # v1 never answers; on v1beta gemini-3.8-flash is overloaded but 3.7 works.
     def handler(request: httpx.Request) -> httpx.Response:
@@ -119,7 +135,7 @@ def test_the_users_case_v1_hangs_and_the_model_is_overloaded() -> None:
             return httpx.Response(503, json=HIGH_DEMAND)
         return ok()
 
-    code, output, _ = run(handler)
+    code, output, _ = run(handler, gemini_model="gemini-3.8-flash")
     assert code == 1
     assert "no answer within 25 s" in output
     assert f"   {V1BETA}\n   GEMINI_MODEL=gemini-3.7-flash" in output
@@ -149,7 +165,7 @@ def test_refusals_are_not_called_busy_and_the_key_is_never_printed() -> None:
     assert KEY not in output
     assert "[key hidden]" in output
     # Each candidate stops at its first failed step.
-    assert len(requests) == 2 * (1 + len(OTHER_MODELS))
+    assert len(requests) == pair_count("gemini-3.5-flash-lite")
 
 
 def test_busy_everywhere_says_it_is_on_googles_side() -> None:

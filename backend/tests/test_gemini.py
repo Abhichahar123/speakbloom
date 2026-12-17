@@ -68,7 +68,7 @@ def test_sends_documented_request_with_store_false() -> None:
     assert str(request.url) == "https://generativelanguage.googleapis.com/v1/interactions"
     assert request.headers["x-goog-api-key"] == KEY
     body = json.loads(request.content)
-    assert body["model"] == "gemini-3.8-flash"
+    assert body["model"] == "gemini-3.5-flash-lite"
     assert body["store"] is False  # interactions are stored by default otherwise
     assert body["generation_config"] == {"thinking_level": "low", "max_output_tokens": 8192}
     assert body["response_format"] == {
