@@ -23,13 +23,15 @@ What was verified in this build, and what was not. Details are in [`PROGRESS.md`
 | --- | --- |
 | Backend tests (`pytest`) | ✅ 237 passed; `ruff`, `ruff format --check`, `mypy --strict` (app) clean |
 | Frontend tests (`vitest`) | ✅ 75 passed; `tsc`, `eslint`, `prettier --check` clean |
-| Production frontend build | ✅ `npm run build` succeeds (JS 300.66 kB, gzip 93.37 kB) |
+| Production frontend build | ✅ `npm run build` succeeds (JS 300.88 kB, gzip 93.45 kB) |
 | Both demo journeys in a real browser | ✅ Playwright + Chromium against the real server, no AI keys |
-| Live speech-to-text (Sarvam `saaras:v4`) | ✅ Called through `/api/transcribe`, **on synthetic audio only** |
+| Live speech-to-text (Sarvam `saaras:v4`) | ✅ Synthetic audio (2026-12-16), then **one real speaker** on a laptop microphone (2026-12-17): several English answers and one Hindi–English answer, whose confirmed transcript kept Hindi in Devanagari and English in Latin script ("मेरा नाम अभिषेक है। I am from Delhi. मुझे software development पसंद है।") |
 | Live analysis (Gemini) | ✅ **Verified on 2026-12-17** with `gemini-3.5-flash-lite`: three real recordings went Sarvam → Gemini → evidence validator → feedback, with nothing rejected. Google's "busy" replies (HTTP 503) were retried and recovered. `gemini-3.8-flash` and the other Flash models were overloaded that day, which is why the default changed. See [Troubleshooting live feedback](#troubleshooting-live-feedback). |
-| Live practice evaluation (Gemini) | ✅ **Seen working twice (2026-12-17):** new sentences on the "I have not ____ yet." pattern were judged by `gemini-3.5-flash-lite` as successes, and help stepped down. Two attempts are a smoke test, not a measure of accuracy. |
+| Live practice evaluation (Gemini) | ✅ **Seen working (2026-12-17):** three new sentences ("I have not done my homework yet.", "I have not finished my homework yet.", "I like cricket.") were judged by `gemini-3.5-flash-lite` as successes, and help stepped down. A smoke test, not a measure of accuracy. |
+| Both scenarios, live, with a real voice | ✅ **2026-12-17:** a grammar slip ("I have not studying anything yet") and a Hindi–English answer each went through feedback and practice. In the Hindi one, answering the practice in Hindi again gave "one more try" with no score, decided by rules with no AI call, then the same sentence in smaller parts; "I like cricket." then passed and help stepped down. The explanation language switched to Hinglish without a new request. |
+| Windows one-click scripts | ✅ `start.bat` and `check-gemini.bat` ran on the owner's Windows PC (2026-12-17) |
 | Docker image | ⚠️ **Not built.** The sandbox couldn't pull base images (Docker Hub rate limit, other registries blocked). The runtime stage's steps were reproduced outside Docker and worked. |
-| Real learners, real accents | ❌ Not tested. No accuracy or latency claims are made anywhere. |
+| Real learners, real accents | ⚠️ **One speaker only** (the owner, a handful of recordings). No accuracy or latency claims are made anywhere. |
 
 ## Quick start: the demo journeys (no keys needed)
 
@@ -286,7 +288,7 @@ The model proposes; code decides what reaches the learner (`backend/app/coaching
 | Gemini Interactions API v1 over `generateContent` | Google's recommended path for new work; GA on v1 | Stores requests by default, so every call sends `store: false` |
 | `gemini-3.5-flash-lite` as the default model | The only model that passed the full request live on 2026-12-17; `gemini-3.8-flash` and the other Flash models were overloaded or not answering | A smaller model, so feedback may be simpler; set `GEMINI_MODEL` to change it |
 | Direct REST with httpx, no SDKs | Two small endpoints; explicit timeouts, retries, easy mocking | Hand-maintained request shapes |
-| Sarvam `codemix` mode | On test audio it kept "I am belong" and kept English in Latin script ([evaluation](docs/stt-evaluation.md)) | Tested on synthetic audio only |
+| Sarvam `codemix` mode | On test audio it kept "I am belong" and kept English in Latin script ([evaluation](docs/stt-evaluation.md)) | Tested on synthetic audio and one real speaker |
 | All three explanation languages in one call | Switching language never changes the lesson | Larger responses |
 | Learner must confirm the transcript | STT can substitute fluent words (seen in testing: "software development" heard as "soccer game बहुत") | One extra step |
 | Retries inside a 55 s budget | Never retry after the browser (70 s timeout) has given up | A slow provider fails sooner |
@@ -405,7 +407,7 @@ Without Docker: build the frontend, set `FRONTEND_DIST_DIR`, and run uvicorn as 
 ## Known limitations
 
 - **Live Gemini is lightly verified.** With `gemini-3.5-flash-lite` (2026-12-17), analysis worked
-  on several real recordings and one practice attempt was judged live. Google often answered
+  on several real recordings from one speaker and three practice attempts were judged live. Google often answered
   HTTP 503 ("high demand") that day; retries recovered, but a longer spike shows learners a
   "try again in a moment" message.
 - **The smaller model makes small teaching slips.** In one live run it explained "have not
@@ -416,8 +418,9 @@ Without Docker: build the frontend, set `FRONTEND_DIST_DIR`, and run uvicorn as 
   communicated.
 - **Demo fixtures are hand-written,** so they show the intended model behaviour, not measured
   behaviour.
-- **STT was checked on synthetic voices,** not real learners or phone microphones. It made fluent
-  substitutions on lossy audio, so transcript confirmation is required.
+- **STT was checked on synthetic voices and one real speaker** on a laptop microphone, not on many
+  learners, accents or phone microphones. It made fluent substitutions on lossy synthetic audio, so
+  transcript confirmation is required.
 - **No pronunciation assessment.** Listen-and-repeat uses the browser's voice; SpeakBloom checks
   words, not accent, and says so.
 - **Roman Hindi detection** uses a word list. It can miss words outside the list or misread rare

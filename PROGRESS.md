@@ -176,6 +176,19 @@ produced fluent substitutions, which is why confirmation is mandatory.
   success under "Have + past participle"; and the result said "This was
   the listen-and-repeat step, so it counts as practice with help, not yet
   on your own." One run each, so a smoke test only.
+- Scenario B shape, live (2026-12-17, same machine, Hinglish
+  explanations): confirmed transcript "मेरा नाम अभिषेक है। I am from Delhi.
+  मुझे software development पसंद है।" (Hindi in Devanagari, English in
+  Latin script). Successes for the Hindi name and the English sentence;
+  one bridge, "मुझे software development पसंद है" → "I like software
+  development.", pattern "I like ____.". Switching to Hinglish changed the
+  UI and the model's messages with no new request. Practice: answering in
+  Hindi again → "Checked by rules (no AI call)", "Ek aur koshish karni
+  hai", no score, "Agla step: wahi sentence, chhote parts mein"; the
+  chunked step showed "I like" / "software development" with listen
+  buttons; "I like cricket." → "Checked with AI (gemini-3.5-flash-lite)",
+  "Madad ke saath poora kiya", "Agla step: thodi kam madad".
+- `start.bat` and `check-gemini.bat` ran on the owner's Windows PC.
 - Observed, not fixed: an answer that ignores the question ("Hello, how
   are you?" to "Tell me about yourself") got no improvements and "Well
   communicated"; relevance isn't judged.
