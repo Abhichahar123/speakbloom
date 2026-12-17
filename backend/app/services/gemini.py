@@ -82,6 +82,37 @@ def gemini_schema(model: type[BaseModel]) -> dict[str, Any]:
     return schema  # type: ignore[no-any-return]
 
 
+def interactions_url(settings: Settings) -> str:
+    return f"{settings.gemini_base_url.rstrip('/')}/interactions"
+
+
+def interaction_body(
+    settings: Settings,
+    *,
+    system_instruction: str,
+    user_input: str,
+    schema: dict[str, Any],
+    model: str | None = None,
+) -> dict[str, Any]:
+    """The request body the app sends. Shared with ``app.check_gemini`` so the check
+    command sends exactly what the app sends."""
+    return {
+        "model": model or settings.gemini_model,
+        "input": user_input,
+        "system_instruction": system_instruction,
+        "generation_config": {
+            "thinking_level": settings.gemini_thinking_level,
+            "max_output_tokens": settings.gemini_max_output_tokens,
+        },
+        "response_format": {
+            "type": "text",
+            "mime_type": "application/json",
+            "schema": schema,
+        },
+        "store": False,
+    }
+
+
 class GeminiClient:
     def __init__(
         self, client: httpx.AsyncClient, settings: Settings, *, sleep: Sleep | None = None
@@ -101,22 +132,10 @@ class GeminiClient:
         self, *, system_instruction: str, user_input: str, schema: dict[str, Any], what: str
     ) -> Any:
         settings = self._settings
-        body = {
-            "model": settings.gemini_model,
-            "input": user_input,
-            "system_instruction": system_instruction,
-            "generation_config": {
-                "thinking_level": settings.gemini_thinking_level,
-                "max_output_tokens": settings.gemini_max_output_tokens,
-            },
-            "response_format": {
-                "type": "text",
-                "mime_type": "application/json",
-                "schema": schema,
-            },
-            "store": False,
-        }
-        url = f"{settings.gemini_base_url.rstrip('/')}/interactions"
+        body = interaction_body(
+            settings, system_instruction=system_instruction, user_input=user_input, schema=schema
+        )
+        url = interactions_url(settings)
 
         async def send() -> httpx.Response:
             return await self._client.post(
@@ -136,7 +155,7 @@ class GeminiClient:
             sleep=self._sleep or asyncio.sleep,
         )
         if response.status_code != 200:
-            raise _map_error(response, what)
+            raise _map_error(response, what, secret=self._key)
 
         try:
             payload = response.json()
@@ -178,15 +197,40 @@ def _output_text(payload: dict[str, Any]) -> str:
     return "".join(parts).strip()
 
 
-def _map_error(response: httpx.Response, what: str) -> AppError:
-    status_name = "unknown"
+def error_details(response: httpx.Response) -> tuple[str, str]:
+    """(code, message) from an error body.
+
+    The Interactions docs show ``{"error": {"code": "<string>", "message": ...}}``.
+    The live endpoint was seen (2026-12-17, request without a key) answering with
+    the Google API shape wrapped in a list: ``[{"error": {"code": 403, "message":
+    ..., "status": "PERMISSION_DENIED"}}]``. Both are read; ``status`` wins when present.
+    """
     try:
-        error = response.json().get("error", {})
-        status_name = str(error.get("status", "unknown"))
-    except (ValueError, AttributeError):
-        pass
-    # Status only: error messages can quote parts of the request.
-    logger.warning("Gemini error http=%d status=%s", response.status_code, status_name)
+        payload = response.json()
+    except ValueError:
+        return "unknown", ""
+    if isinstance(payload, list) and payload:
+        payload = payload[0]
+    error = payload.get("error") if isinstance(payload, dict) else None
+    if not isinstance(error, dict):
+        return "unknown", ""
+    code = error.get("status") or error.get("code") or "unknown"
+    message = error.get("message")
+    return str(code), " ".join(str(message).split()) if message else ""
+
+
+def _map_error(response: httpx.Response, what: str, *, secret: str) -> AppError:
+    code, message = error_details(response)
+    if response.status_code >= 429:
+        # Rate-limit and server-side errors describe the provider, not the request,
+        # so their message is logged (shortened, key removed just in case). Other 4xx
+        # messages can quote the request (learner text), so only their code is logged.
+        message = message.replace(secret, "[key]")[:200]
+        logger.warning(
+            "Gemini error http=%d code=%s message=%s", response.status_code, code, message
+        )
+    else:
+        logger.warning("Gemini error http=%d code=%s", response.status_code, code)
     error = provider_unavailable(what)
     if response.status_code in (400, 401, 403, 404):
         # A request or configuration problem on our side; retrying won't fix it.

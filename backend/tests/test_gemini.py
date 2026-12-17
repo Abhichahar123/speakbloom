@@ -224,6 +224,48 @@ def test_key_and_transcript_never_reach_the_logs(caplog: pytest.LogCaptureFixtur
     assert "INVALID" in logged
 
 
+def test_server_errors_log_the_interactions_error_code_and_message(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    # Interactions API error body: {"error": {"code": "<string>", "message": ...}}.
+    caplog.set_level(logging.WARNING)
+    body = {"error": {"code": "unavailable", "message": f"The model is overloaded. {KEY}"}}
+    with pytest.raises(AppError) as caught:
+        analyze(gemini(lambda _: httpx.Response(503, json=body)))
+    assert caught.value.retryable is True
+    logged = "\n".join(record.getMessage() for record in caplog.records)
+    assert "http=503 code=unavailable message=The model is overloaded." in logged
+    assert KEY not in logged
+
+
+def test_list_wrapped_google_errors_are_read(caplog: pytest.LogCaptureFixture) -> None:
+    # Shape the live endpoint returned on 2026-12-17 (403 there; 503 assumed alike).
+    caplog.set_level(logging.WARNING)
+    body = [
+        {
+            "error": {
+                "code": 503,
+                "message": "The model is overloaded. Please try again later.",
+                "status": "UNAVAILABLE",
+            }
+        }
+    ]
+    with pytest.raises(AppError):
+        analyze(gemini(lambda _: httpx.Response(503, json=body)))
+    logged = "\n".join(record.getMessage() for record in caplog.records)
+    assert "code=UNAVAILABLE message=The model is overloaded." in logged
+
+
+def test_request_error_messages_are_not_logged(caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.WARNING)
+    body = {"error": {"code": "invalid_request", "message": f"Bad input: {SCENARIO_A}"}}
+    with pytest.raises(AppError):
+        analyze(gemini(lambda _: httpx.Response(400, json=body)))
+    logged = "\n".join(record.getMessage() for record in caplog.records)
+    assert "code=invalid_request" in logged
+    assert "Bad input" not in logged
+
+
 def test_client_refuses_to_start_without_a_key() -> None:
     with pytest.raises(ValueError):
         GeminiClient(httpx.AsyncClient(), make_settings())
