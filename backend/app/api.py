@@ -45,7 +45,10 @@ def enforce_rate_limit(request: Request, services: Services) -> None:
     services.rate_limiter.check(client_key(request, services.settings.trust_proxy_headers))
 
 
+# /health is for the host's and Docker's health checks. The website asks /api/status instead: the
+# EasyPrivacy list, on by default in uBlock Origin, blocks browser requests to onrender.com/health.
 @router.get("/health", response_model=HealthResponse)
+@router.get("/api/status", response_model=HealthResponse)
 async def health(request: Request) -> HealthResponse:
     services = services_of(request)
     settings = services.settings

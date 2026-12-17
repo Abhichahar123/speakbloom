@@ -11,6 +11,13 @@ afterEach(() => {
 });
 
 describe("api client", () => {
+  it("asks /api/status, because ad blockers block onrender.com/health", async () => {
+    const fetchMock = mockFetch(async () => new Response(JSON.stringify({ status: "ok" }), { status: 200 }));
+    await api.health();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/status");
+  });
+
   it("returns parsed JSON on success", async () => {
     mockFetch(async () => new Response(JSON.stringify({ status: "ok" }), { status: 200 }));
     await expect(api.health()).resolves.toEqual({ status: "ok" });

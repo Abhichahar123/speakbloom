@@ -163,6 +163,22 @@ produced fluent substitutions, which is why confirmation is mandatory.
   a push had just started a redeploy. The app gave `/health` one 10 s try.
   Fixed by sending the page with `Cache-Control: no-cache` and retrying
   `/health` for about 70 s with a "Connecting" notice.
+- 2026-12-18, after 01:15 IST: with that fix deployed the owner still saw the
+  message. Their browser console showed `net::ERR_BLOCKED_BY_CLIENT` for
+  all six `/health` tries, while opening `/health` directly in a tab
+  worked. Disabling their ad-block extension made the app work. Cause:
+  EasyPrivacy has the rule `||onrender.com/health`
+  (`easyprivacy_thirdparty.txt`), so every onrender.com app's `/health`
+  call from a page is blocked; the list ships with uBlock Origin 1.77.4
+  and is on by default. Checked with `@ghostery/adblocker` 2.20.3 loaded
+  with uBlock Origin 1.77.4's bundled default lists (EasyList,
+  EasyPrivacy, the uBlock lists, URLhaus): a known tracker and `/health`
+  were blocked; the page, its assets, `/api/status` and every other
+  `/api/...` call the app makes were allowed. An attempt to load the
+  extension itself in headless Chromium did not load it, so no browser
+  run with the real extension was made. Fixed by serving the same answer
+  at `/api/status` and pointing the website there; `/health` stays for
+  the host's and Docker's health checks.
 - Earlier note, kept for history (superseded by the entries above):
   Docker image not built in this sandbox: Docker Hub returned 429 for
   anonymous pulls, ECR Public returned 429 and serves layers from a host
@@ -249,6 +265,16 @@ produced fluent substitutions, which is why confirmation is mandatory.
 ## Test results
 
 Actual runs, newest first.
+
+- 2026-12-18 after moving the website to `/api/status`: backend `pytest`
+  239 passed; `ruff`, `ruff format --check`, `mypy` clean. Frontend
+  `vitest` 81 passed (8 files); typecheck and lint exit 0; `prettier
+  --check` clean; build succeeded (JS 301.53 kB, gzip 93.66 kB). Built app
+  in Chromium with every `/health` request aborted as `blockedbyclient`:
+  the page never asked `/health`, `/api/status` and `/api/demo/scenarios`
+  returned, the demo cards showed and no error notice appeared. Mutation
+  checks: pointing the website back at `/health` made 12 frontend tests
+  fail; removing the `/api/status` route made the backend test fail.
 
 - 2026-12-18 after the waking-server fix: backend `pytest` 238 passed;
   `ruff`, `ruff format --check`, `mypy` clean. Frontend `vitest` 80

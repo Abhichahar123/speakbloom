@@ -121,7 +121,8 @@ function postJson<T>(path: string, payload: unknown, signal?: AbortSignal): Prom
 }
 
 export const api = {
-  health: (signal?: AbortSignal) => request<HealthResponse>("/health", { signal, timeoutMs: 10_000 }),
+  // Same answer as /health, which ad blockers' EasyPrivacy list blocks on some hosts (onrender.com).
+  health: (signal?: AbortSignal) => request<HealthResponse>("/api/status", { signal, timeoutMs: 10_000 }),
 
   transcribe: (audio: Blob, filename: string, signal?: AbortSignal) => {
     const form = new FormData();

@@ -59,7 +59,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("App", () => {
   it("changing the explanation language re-renders text without any new request", async () => {
-    const calls = mockServer({ "/health": ok(HEALTH), "/api/analyze": ok(analysis()) });
+    const calls = mockServer({ "/api/status": ok(HEALTH), "/api/analyze": ok(analysis()) });
     const user = userEvent.setup();
     render(<App />);
     await reachFeedback(user);
@@ -77,7 +77,7 @@ describe("App", () => {
   });
 
   it("sends the bounded history and the learner-confirmed text, not the recording", async () => {
-    const calls = mockServer({ "/health": ok(HEALTH), "/api/analyze": ok(analysis()) });
+    const calls = mockServer({ "/api/status": ok(HEALTH), "/api/analyze": ok(analysis()) });
     const user = userEvent.setup();
     render(<App />);
     await reachFeedback(user);
@@ -89,7 +89,7 @@ describe("App", () => {
 
   it("shows a friendly retry when analysis fails and keeps the learner's text", async () => {
     mockServer({
-      "/health": ok(HEALTH),
+      "/api/status": ok(HEALTH),
       "/api/analyze": [
         () => ({
           status: 503,
@@ -115,7 +115,7 @@ describe("App", () => {
 
   it("practises, shows the result and saves skill history without transcripts", async () => {
     const calls = mockServer({
-      "/health": ok(HEALTH),
+      "/api/status": ok(HEALTH),
       "/api/analyze": ok(analysis()),
       "/api/evaluate": ok(evaluation()),
     });
@@ -160,7 +160,7 @@ describe("App", () => {
       skill_state: skillState({ label: "needs_another_attempt", recent_outcomes: ["needs_help"] }),
     });
     mockServer({
-      "/health": ok(HEALTH),
+      "/api/status": ok(HEALTH),
       "/api/analyze": ok(analysis()),
       "/api/evaluate": [ok(stillOriginal), ok(evaluation({ lesson: lesson({ attempts: 2, level: "hint" }) }))],
     });
@@ -197,7 +197,7 @@ describe("App", () => {
         const path = new URL(String(input), "http://localhost").pathname;
         calls.push(path);
         if (path === "/api/analyze") await gate;
-        const body = path === "/health" ? HEALTH : analysis();
+        const body = path === "/api/status" ? HEALTH : analysis();
         return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
       }),
     );
@@ -216,7 +216,7 @@ describe("App", () => {
 
   it("hides the corrected sentence when the lesson starts from a hint", async () => {
     const hintLesson = lesson({ level: "hint", level_locked: true });
-    mockServer({ "/health": ok(HEALTH), "/api/analyze": ok(analysis({ lesson: hintLesson })) });
+    mockServer({ "/api/status": ok(HEALTH), "/api/analyze": ok(analysis({ lesson: hintLesson })) });
     const user = userEvent.setup();
     render(<App />);
     await reachFeedback(user);
@@ -260,7 +260,7 @@ describe("App", () => {
       ],
     };
     const calls = mockServer({
-      "/health": ok({
+      "/api/status": ok({
         ...HEALTH,
         analysis: { ...HEALTH.analysis, configured: false },
         demo_fixtures_available: true,
@@ -300,7 +300,7 @@ describe("App", () => {
         status: 503,
         body: { error: { code: "x", message: "Starting.", retryable: true } },
       });
-      mockServer({ "/health": [asleep, ok(HEALTH)] });
+      mockServer({ "/api/status": [asleep, ok(HEALTH)] });
       render(<App />);
       expect(await screen.findByText(/Connecting to the SpeakBloom server/)).toBeInTheDocument();
       await vi.advanceTimersByTimeAsync(HEALTH_PAUSE_MS);
@@ -315,14 +315,14 @@ describe("App", () => {
   it("says the server can't be reached only after every try has failed", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
-      const calls = mockServer({ "/health": () => ({ status: 502, body: "Bad gateway" }) });
+      const calls = mockServer({ "/api/status": () => ({ status: 502, body: "Bad gateway" }) });
       render(<App />);
       await screen.findByText(/Connecting to the SpeakBloom server/);
       for (let pause = 1; pause < HEALTH_ATTEMPTS; pause += 1) {
         await vi.advanceTimersByTimeAsync(HEALTH_PAUSE_MS);
       }
       expect(await screen.findByText(/can't reach the SpeakBloom server/)).toBeInTheDocument();
-      expect(calls.filter((call) => call.path === "/health")).toHaveLength(HEALTH_ATTEMPTS);
+      expect(calls.filter((call) => call.path === "/api/status")).toHaveLength(HEALTH_ATTEMPTS);
       expect(screen.getByRole("button", { name: "Start speaking" })).toBeDisabled();
     } finally {
       vi.useRealTimers();
@@ -330,7 +330,7 @@ describe("App", () => {
   });
 
   it("explains when live feedback isn't configured instead of failing later", async () => {
-    mockServer({ "/health": ok({ ...HEALTH, analysis: { ...HEALTH.analysis, configured: false } }) });
+    mockServer({ "/api/status": ok({ ...HEALTH, analysis: { ...HEALTH.analysis, configured: false } }) });
     render(<App />);
     expect(await screen.findByText(/Live AI feedback isn't set up on this server/)).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole("button", { name: "Start speaking" })).toBeDisabled());

@@ -29,6 +29,17 @@ def test_health_reports_providers_without_secrets() -> None:
     assert "sk-very-secret" not in response.text
 
 
+def test_status_gives_the_same_answer_as_health() -> None:
+    # The website asks /api/status: ad blockers block browser requests to onrender.com/health.
+    settings = make_settings(sarvam_api_key=SecretStr("sk-very-secret"))
+    with TestClient(create_app(settings, make_services(settings))) as client:
+        health = client.get("/health")
+        status = client.get("/api/status")
+    assert status.status_code == 200
+    assert status.json() == health.json()
+    assert "sk-very-secret" not in status.text
+
+
 def test_page_is_revalidated_on_every_visit_but_hashed_assets_are_not(tmp_path: Path) -> None:
     # A page served from the browser's cache would skip the request that wakes a sleeping host.
     (tmp_path / "index.html").write_text("<!doctype html><title>SpeakBloom</title>")

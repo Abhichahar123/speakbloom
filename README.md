@@ -21,9 +21,9 @@ What was verified in this build, and what was not. Details are in [`PROGRESS.md`
 
 | Area | Status |
 | --- | --- |
-| Backend tests (`pytest`) | ✅ 238 passed; `ruff`, `ruff format --check`, `mypy --strict` (app) clean |
-| Frontend tests (`vitest`) | ✅ 80 passed; `tsc`, `eslint`, `prettier --check` clean |
-| Production frontend build | ✅ `npm run build` succeeds (JS 301.52 kB, gzip 93.66 kB) |
+| Backend tests (`pytest`) | ✅ 239 passed; `ruff`, `ruff format --check`, `mypy --strict` (app) clean |
+| Frontend tests (`vitest`) | ✅ 81 passed; `tsc`, `eslint`, `prettier --check` clean |
+| Production frontend build | ✅ `npm run build` succeeds (JS 301.53 kB, gzip 93.66 kB) |
 | Both demo journeys in a real browser | ✅ Playwright + Chromium against the real server, no AI keys |
 | Live speech-to-text (Sarvam `saaras:v4`) | ✅ Synthetic audio (2026-12-16), then **one real speaker** on a laptop microphone (2026-12-17): several English answers and one Hindi–English answer, whose confirmed transcript kept Hindi in Devanagari and English in Latin script ("मेरा नाम अभिषेक है। I am from Delhi. मुझे software development पसंद है।") |
 | Live analysis (Gemini) | ✅ **Verified on 2026-12-17** with `gemini-3.5-flash-lite`: three real recordings went Sarvam → Gemini → evidence validator → feedback, with nothing rejected. Google's "busy" replies (HTTP 503) were retried and recovered. `gemini-3.8-flash` and the other Flash models were overloaded that day, which is why the default changed. See [Troubleshooting live feedback](#troubleshooting-live-feedback). |
@@ -201,7 +201,8 @@ flowchart LR
 
 | Endpoint | What it does | AI call? |
 | --- | --- | --- |
-| `GET /health` | Version, whether each provider is configured, whether demos loaded. No secrets. | No |
+| `GET /health` | Version, whether each provider is configured, whether demos loaded. No secrets. Used by the host's and Docker's health checks. | No |
+| `GET /api/status` | The same answer as `/health`. The website asks this one, because ad blockers (the EasyPrivacy list, on by default in uBlock Origin) block browser requests to `onrender.com/health`. | No |
 | `POST /api/transcribe` | Multipart audio → raw transcript, provider, model, mode, measured duration. | Sarvam |
 | `POST /api/analyze` | Confirmed transcript + preferences + bounded history → successes, ranked improvements, active ones per depth, first lesson. | Gemini (or a demo fixture) |
 | `POST /api/evaluate` | Attempt + lesson + skill state → outcome, evidence, feedback, next lesson state, updated skill state. | Only if the rules can't decide |
@@ -371,7 +372,7 @@ Deliberate mutations were used to check that key tests can fail: treating *uncer
 *needs_help*, labelling demo results as live, letting saved history rank demo feedback, and
 colouring a missed attempt green each made tests fail.
 
-**Latest actual results (2026-12-18):** backend 238 passed; frontend 80 passed in 8 files; all
+**Latest actual results (2026-12-18):** backend 239 passed; frontend 81 passed in 8 files; all
 linters and type checks clean; production build succeeded. Browser run of both demo journeys (2026-12-16): 0
 console errors, every response labelled `demo_fixture`, LocalStorage untouched.
 
@@ -416,8 +417,10 @@ port 10000; `/health` 200).
    all visitors, 8 AI calls at a time). Remove the service or rotate the keys when you're done.
 5. A free plan may put the service to sleep when idle, and the next visit can take about a minute.
    The page is sent with `Cache-Control: no-cache`, so that visit reaches the server and wakes it,
-   and the app keeps asking `/health` for about 70 seconds, showing "Connecting to the SpeakBloom
-   server", before it says the server can't be reached.
+   and the app keeps asking `/api/status` for about 70 seconds, showing "Connecting to the
+   SpeakBloom server", before it says the server can't be reached.
+6. Keep the host's health check on `/health`. The website itself never calls `/health`: on
+   `onrender.com` that path is blocked by a common ad-block list, which made the app look unreachable.
 
 Without Docker: build the frontend, set `FRONTEND_DIST_DIR`, and run uvicorn as in the quick start.
 
