@@ -21,7 +21,7 @@ import {
   withPreferences,
   withSkill,
 } from "./lib/memory";
-import { ApiError, api } from "./services/api";
+import { ApiError, api, healthWhenAwake } from "./services/api";
 import {
   QUESTION,
   activeImprovements,
@@ -60,6 +60,7 @@ export default function App() {
 
   const [session, dispatch] = useReducer(sessionReducer, initialLoad.memory.preferences, initialSession);
   const [health, setHealth] = useState<HealthResponse | null | "unreachable">(null);
+  const [serverWaking, setServerWaking] = useState(false);
   const [demos, setDemos] = useState<DemoScenario[]>([]);
   const [demosFailed, setDemosFailed] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
@@ -78,8 +79,7 @@ export default function App() {
 
   useEffect(() => {
     const controller = new AbortController();
-    api
-      .health(controller.signal)
+    healthWhenAwake(controller.signal, () => setServerWaking(true))
       .then(async (result) => {
         setHealth(result);
         if (!result.demo_fixtures_available) return;
@@ -322,6 +322,7 @@ export default function App() {
             onPreferences={updatePreferences}
             onStart={beginLive}
             health={health}
+            serverWaking={serverWaking}
             demos={demos}
             onDemo={beginDemo}
           />

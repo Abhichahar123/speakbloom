@@ -154,6 +154,15 @@ produced fluent substitutions, which is why confirmation is mandatory.
   belong to Delhi" → "I belong to Delhi." with a hint and a new-context
   question. Not exercised on the deployed app: `/api/evaluate` and a
   microphone run.
+- 2026-12-18 ~01:06 IST: on the deployed app the owner saw "We can't reach
+  the SpeakBloom server right now" on the welcome screen, though `/health`
+  answered 200 in under 0.5 s from the sandbox a minute later. The exact
+  cause wasn't captured. Two candidates, both real: the page had no
+  `Cache-Control` (only `ETag`/`Last-Modified`), so a browser could show a
+  cached page whose `/health` call then met a sleeping free instance; and
+  a push had just started a redeploy. The app gave `/health` one 10 s try.
+  Fixed by sending the page with `Cache-Control: no-cache` and retrying
+  `/health` for about 70 s with a "Connecting" notice.
 - Earlier note, kept for history (superseded by the entries above):
   Docker image not built in this sandbox: Docker Hub returned 429 for
   anonymous pulls, ECR Public returned 429 and serves layers from a host
@@ -240,6 +249,17 @@ produced fluent substitutions, which is why confirmation is mandatory.
 ## Test results
 
 Actual runs, newest first.
+
+- 2026-12-18 after the waking-server fix: backend `pytest` 238 passed;
+  `ruff`, `ruff format --check`, `mypy` clean. Frontend `vitest` 80
+  passed (8 files); typecheck and lint exit 0; `prettier --check` clean;
+  build succeeded (JS 301.52 kB, gzip 93.66 kB). Built app served locally
+  by uvicorn: `/` sent `Cache-Control: no-cache`, the hashed JS file kept
+  default caching. In Chromium with the first two `/health` calls forced
+  to 502, "Connecting to the SpeakBloom server" showed after 161 ms and
+  the demo cards after 4.5 s, with no "can't reach" message. Mutation
+  checks: serving the site with plain `StaticFiles`, or asking `/health`
+  once as before, each made the new tests fail.
 
 - 2026-12-17 after the live-practice fixes: backend `pytest` 237 passed;
   `ruff`, `ruff format --check`, `mypy` clean. Frontend `vitest` 75

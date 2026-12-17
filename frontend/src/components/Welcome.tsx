@@ -31,6 +31,7 @@ export function Welcome({
   onPreferences,
   onStart,
   health,
+  serverWaking,
   demos,
   onDemo,
 }: {
@@ -38,6 +39,7 @@ export function Welcome({
   onPreferences: (preferences: Preferences) => void;
   onStart: () => void;
   health: HealthResponse | null | "unreachable";
+  serverWaking: boolean;
   demos: DemoScenario[];
   onDemo: (scenario: DemoScenario) => void;
 }) {
@@ -118,6 +120,12 @@ export function Welcome({
           </div>
         </div>
 
+        {health === null && serverWaking && (
+          <Notice tone="lavender">
+            Connecting to the SpeakBloom server. If nobody has used it for a while, it can take up to a minute to wake
+            up.
+          </Notice>
+        )}
         {health === "unreachable" && (
           <Notice>We can't reach the SpeakBloom server right now. Please check your connection and reload.</Notice>
         )}

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ApiError, api } from "./api";
+import { ApiError, HEALTH_ATTEMPTS, api, healthWhenAwake } from "./api";
 
 function mockFetch(impl: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>) {
   return vi.spyOn(globalThis, "fetch").mockImplementation(impl);
@@ -79,5 +79,40 @@ describe("api client", () => {
     const file = form.get("audio") as File;
     expect(file.name).toBe("recording.ogg");
     expect(file.type).toBe("audio/ogg");
+  });
+});
+
+describe("healthWhenAwake", () => {
+  const healthy = () => new Response(JSON.stringify({ status: "ok" }), { status: 200 });
+  const asleep = () => new Response("<html>waking up</html>", { status: 502 });
+
+  it("keeps asking while the server wakes up, and says so after each failed try", async () => {
+    const fetchMock = mockFetch(async () => healthy());
+    fetchMock.mockImplementationOnce(async () => asleep());
+    fetchMock.mockImplementationOnce(async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    const onWaiting = vi.fn();
+    await expect(healthWhenAwake(new AbortController().signal, onWaiting, 0)).resolves.toEqual({ status: "ok" });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(onWaiting).toHaveBeenCalledTimes(2);
+  });
+
+  it("gives up after the last try with that try's error", async () => {
+    const fetchMock = mockFetch(async () => asleep());
+    const onWaiting = vi.fn();
+    const error = await healthWhenAwake(new AbortController().signal, onWaiting, 0).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ kind: "http", status: 502 });
+    expect(fetchMock).toHaveBeenCalledTimes(HEALTH_ATTEMPTS);
+    expect(onWaiting).toHaveBeenCalledTimes(HEALTH_ATTEMPTS - 1);
+  });
+
+  it("stops at once when cancelled during a pause", async () => {
+    const fetchMock = mockFetch(async () => asleep());
+    const controller = new AbortController();
+    const pending = healthWhenAwake(controller.signal, () => controller.abort(), 60_000);
+    await expect(pending).rejects.toMatchObject({ kind: "aborted" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

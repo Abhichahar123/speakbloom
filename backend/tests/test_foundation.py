@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from pathlib import Path
 
 import pytest
 from fastapi import FastAPI
@@ -26,6 +27,28 @@ def test_health_reports_providers_without_secrets() -> None:
     assert body["transcription"] == {"name": "sarvam", "model": "saaras:v4", "configured": True}
     assert body["analysis"]["configured"] is False
     assert "sk-very-secret" not in response.text
+
+
+def test_page_is_revalidated_on_every_visit_but_hashed_assets_are_not(tmp_path: Path) -> None:
+    # A page served from the browser's cache would skip the request that wakes a sleeping host.
+    (tmp_path / "index.html").write_text("<!doctype html><title>SpeakBloom</title>")
+    (tmp_path / "favicon.svg").write_text("<svg/>")
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "assets" / "index-abc123.js").write_text("console.log(1)")
+    settings = make_settings(frontend_dist_dir=tmp_path)
+    with TestClient(create_app(settings, make_services(settings))) as client:
+        page = client.get("/")
+        icon = client.get("/favicon.svg")
+        script = client.get("/assets/index-abc123.js")
+        revalidated = client.get("/", headers={"If-None-Match": page.headers["etag"]})
+    assert page.status_code == 200
+    assert "SpeakBloom" in page.text
+    assert page.headers["cache-control"] == "no-cache"
+    assert icon.headers["cache-control"] == "no-cache"
+    assert script.status_code == 200
+    assert "cache-control" not in script.headers
+    assert revalidated.status_code == 304
+    assert revalidated.headers["cache-control"] == "no-cache"
 
 
 def test_blank_keys_count_as_missing_and_origins_split() -> None:

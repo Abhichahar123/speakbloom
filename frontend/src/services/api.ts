@@ -143,3 +143,42 @@ export const api = {
   demoScenarios: (signal?: AbortSignal) =>
     request<DemoScenariosResponse>("/api/demo/scenarios", { signal, timeoutMs: 10_000 }),
 };
+
+// A server that sat idle (a free host puts it to sleep) or is mid-deploy can take about a minute
+// to answer. Six tries of up to 10 s with 2 s pauses cover about 70 s before giving up.
+export const HEALTH_ATTEMPTS = 6;
+export const HEALTH_PAUSE_MS = 2_000;
+
+function pause(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(new ApiError({ kind: "aborted", code: "aborted", message: "Cancelled.", retryable: false }));
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    if (signal.aborted) onAbort();
+    else signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+/** Asks for /health until the server answers, calling onWaiting after each failed try. Throws the
+ * last error once every try has failed, or an aborted error as soon as the signal aborts. */
+export async function healthWhenAwake(
+  signal: AbortSignal,
+  onWaiting: () => void,
+  pauseMs: number = HEALTH_PAUSE_MS,
+): Promise<HealthResponse> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await api.health(signal);
+    } catch (error) {
+      if (error instanceof ApiError && error.kind === "aborted") throw error;
+      if (attempt >= HEALTH_ATTEMPTS) throw error;
+      onWaiting();
+      await pause(pauseMs, signal);
+    }
+  }
+}

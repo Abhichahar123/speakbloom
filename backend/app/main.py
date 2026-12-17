@@ -5,11 +5,14 @@ from __future__ import annotations
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import PurePath
 
 import httpx
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from starlette.responses import Response
+from starlette.types import Scope
 
 from app import __version__
 from app.api import UPLOAD_PATHS, router
@@ -19,6 +22,19 @@ from app.limits import BodySizeLimitMiddleware
 from app.services.container import Services, build_services
 
 logger = logging.getLogger("speakbloom")
+
+
+class FrontendFiles(StaticFiles):
+    """Serves the built website. Everything outside ``assets/`` (the page itself, the icon) must be
+    checked with the server on every visit, so a returning visitor gets the current build and their
+    first request reaches the server, waking it if the host put it to sleep. Files in ``assets/``
+    have a content hash in their names and keep the default caching."""
+
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        response = await super().get_response(path, scope)
+        if PurePath(path).parts[:1] != ("assets",):
+            response.headers["Cache-Control"] = "no-cache"
+        return response
 
 
 def create_app(settings: Settings | None = None, services: Services | None = None) -> FastAPI:
@@ -72,7 +88,7 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
 
     dist = settings.frontend_dist_dir
     if dist is not None and (dist / "index.html").is_file():
-        app.mount("/", StaticFiles(directory=dist, html=True), name="frontend")
+        app.mount("/", FrontendFiles(directory=dist, html=True), name="frontend")
 
     return app
 

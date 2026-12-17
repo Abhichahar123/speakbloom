@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import App from "./App";
+import { HEALTH_ATTEMPTS, HEALTH_PAUSE_MS } from "./services/api";
 import { MEMORY_KEY } from "./lib/memory";
 import { analysis, evaluation, lesson, skillState, text } from "./test/builders";
 import type { DemoScenario, HealthResponse } from "./types/api";
@@ -290,6 +291,42 @@ describe("App", () => {
     expect(evaluateBody.demo_fixture_id).toBe("confident-belong-1");
     expect(evaluateBody.attempt_transcript).toBe("I belong to Delhi.");
     expect(localStorage.getItem(MEMORY_KEY)).toBe(saved);
+  });
+
+  it("waits for a sleeping server instead of calling it unreachable at once", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const asleep: Handler = () => ({
+        status: 503,
+        body: { error: { code: "x", message: "Starting.", retryable: true } },
+      });
+      mockServer({ "/health": [asleep, ok(HEALTH)] });
+      render(<App />);
+      expect(await screen.findByText(/Connecting to the SpeakBloom server/)).toBeInTheDocument();
+      await vi.advanceTimersByTimeAsync(HEALTH_PAUSE_MS);
+      await waitFor(() => expect(screen.getByRole("button", { name: "Start speaking" })).toBeEnabled());
+      expect(screen.queryByText(/Connecting to the SpeakBloom server/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/can't reach/)).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("says the server can't be reached only after every try has failed", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const calls = mockServer({ "/health": () => ({ status: 502, body: "Bad gateway" }) });
+      render(<App />);
+      await screen.findByText(/Connecting to the SpeakBloom server/);
+      for (let pause = 1; pause < HEALTH_ATTEMPTS; pause += 1) {
+        await vi.advanceTimersByTimeAsync(HEALTH_PAUSE_MS);
+      }
+      expect(await screen.findByText(/can't reach the SpeakBloom server/)).toBeInTheDocument();
+      expect(calls.filter((call) => call.path === "/health")).toHaveLength(HEALTH_ATTEMPTS);
+      expect(screen.getByRole("button", { name: "Start speaking" })).toBeDisabled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("explains when live feedback isn't configured instead of failing later", async () => {
