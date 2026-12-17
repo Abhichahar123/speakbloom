@@ -30,7 +30,7 @@ What was verified in this build, and what was not. Details are in [`PROGRESS.md`
 | Live practice evaluation (Gemini) | ✅ **Seen working (2026-12-17):** three new sentences ("I have not done my homework yet.", "I have not finished my homework yet.", "I like cricket.") were judged by `gemini-3.5-flash-lite` as successes, and help stepped down. A smoke test, not a measure of accuracy. |
 | Both scenarios, live, with a real voice | ✅ **2026-12-17:** a grammar slip ("I have not studying anything yet") and a Hindi–English answer each went through feedback and practice. In the Hindi one, answering the practice in Hindi again gave "one more try" with no score, decided by rules with no AI call, then the same sentence in smaller parts; "I like cricket." then passed and help stepped down. The explanation language switched to Hinglish without a new request. |
 | Windows one-click scripts | ✅ `start.bat` and `check-gemini.bat` ran on the owner's Windows PC (2026-12-17) |
-| Docker image and deployment | ✅ **Deployed on Render (2026-12-17)** from the unmodified Dockerfile, `ffmpeg` included: the build succeeded, the app started with both providers configured on the port Render assigned, and Render's `/health` checks returned 200. The link is shared with reviewers rather than published here, because it runs on the owner's API keys. |
+| Docker image and deployment | ✅ **Deployed on Render (2026-12-17)** from the unmodified Dockerfile, `ffmpeg` included: the build succeeded, the app started with both providers configured on the port Render assigned, and Render's `/health` checks returned 200. Checked against the deployed app (2026-12-18): both demo journeys ran end to end in a browser, a synthetic clip got a live Sarvam transcript, and the scenario A answer got live Gemini feedback (HTTP 200, `source: live`). Practice evaluation and a microphone run on the deployed app were not exercised from here. The link is shared with reviewers rather than published here, because it runs on the owner's API keys. |
 | Real learners, real accents | ⚠️ **One speaker only** (the owner, a handful of recordings). No accuracy or latency claims are made anywhere. |
 
 ## Quick start: the demo journeys (no keys needed)
@@ -97,6 +97,13 @@ to add (`GEMINI_BASE_URL=...` and/or `GEMINI_MODEL=...`). If every failure was G
 The running server's `/health` page shows the model it is using (never a key). A malformed
 `GEMINI_MODEL` value stops the server at startup with a message naming the line to fix. The server log also shows Google's error code and message for rate-limit and
 server errors (HTTP 429 and 5xx).
+
+"Feedback isn't working on this server right now" means Google refused the request (HTTP 400, 401,
+403 or 404), so retrying won't help. For these the server logs only the error code, because the
+message can quote the learner's text; run the check to see Google's message. If every model fails
+with "API key not valid", the key itself is the problem (this happened on 2026-12-17): create a
+new key in Google AI Studio, put it in `.env`, and on a host also in the host's environment
+settings, then restart or redeploy. `.env` is never pushed, so a host doesn't see changes to it.
 
 ## The two demo journeys
 

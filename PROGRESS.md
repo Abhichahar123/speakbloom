@@ -132,8 +132,30 @@ produced fluent substitutions, which is why confirmation is mandatory.
   in the log are Render-internal (10.x), which confirms that with
   `TRUST_PROXY_HEADERS` off all visitors share the rate limit. The public
   URL is kept out of the repository because it runs on the owner's keys.
-  Earlier note, kept for history:
-- Docker image not built in this sandbox: Docker Hub returned 429 for
+- 2026-12-17/18: the deployed app checked from the sandbox (its host
+  allowed in this session's network settings). `/health`, `/` and
+  `/api/demo/scenarios` returned 200; both demo journeys clicked through
+  end to end in headless Chromium with no browser errors; `/api/transcribe`
+  with a synthetic 10 s clip returned the correct live Sarvam transcript
+  in 2.7 s. **`/api/analyze` failed:** 503 `provider_unavailable`, not
+  retryable, on every try that evening (the last at 22:42 IST) and again
+  at 00:55 and 00:57 IST. At 00:30 IST the owner's local run failed the
+  same way (`Gemini error http=400 code=INVALID_ARGUMENT`), and
+  `check-gemini` showed Google's message, "API key not valid. Please pass
+  a valid API key.", for every model on both API versions. The key used on
+  the laptop and on Render was no longer valid; the code had not changed
+  since the last live success. The server logs only the code for these
+  4xx errors (the message can quote learner text), so the check command
+  was what found the cause. The owner created a new key: `check-gemini`
+  then passed all four steps locally (real request 3.9 s). The new key
+  was then set on Render (environment-triggered redeploy, live at 01:01
+  IST), and `/api/analyze` with the scenario A answer returned 200 in
+  9.5 s: `source: live`, `gemini-3.5-flash-lite`, `analysis-v2`, "I am
+  belong to Delhi" → "I belong to Delhi." with a hint and a new-context
+  question. Not exercised on the deployed app: `/api/evaluate` and a
+  microphone run.
+- Earlier note, kept for history (superseded by the entries above):
+  Docker image not built in this sandbox: Docker Hub returned 429 for
   anonymous pulls, ECR Public returned 429 and serves layers from a host
   this network blocks, and ghcr.io layers are blocked too. The runtime
   stage was reproduced outside Docker (frozen `--no-dev` install, `/app`
