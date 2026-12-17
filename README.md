@@ -30,7 +30,7 @@ What was verified in this build, and what was not. Details are in [`PROGRESS.md`
 | Live practice evaluation (Gemini) | ✅ **Seen working (2026-12-17):** three new sentences ("I have not done my homework yet.", "I have not finished my homework yet.", "I like cricket.") were judged by `gemini-3.5-flash-lite` as successes, and help stepped down. A smoke test, not a measure of accuracy. |
 | Both scenarios, live, with a real voice | ✅ **2026-12-17:** a grammar slip ("I have not studying anything yet") and a Hindi–English answer each went through feedback and practice. In the Hindi one, answering the practice in Hindi again gave "one more try" with no score, decided by rules with no AI call, then the same sentence in smaller parts; "I like cricket." then passed and help stepped down. The explanation language switched to Hinglish without a new request. |
 | Windows one-click scripts | ✅ `start.bat` and `check-gemini.bat` ran on the owner's Windows PC (2026-12-17) |
-| Docker image | ⚠️ **Not built.** The sandbox couldn't pull base images (Docker Hub rate limit, other registries blocked). The runtime stage's steps were reproduced outside Docker and worked. |
+| Docker image | ✅ **Built and run (2026-12-17)** with two sandbox-only changes: the `ffmpeg` install was skipped (the Debian mirror is blocked there) and the sandbox's TLS certificate was trusted. On a host-assigned port it served the UI, `/health` and the demos as a non-root user, and the `HEALTHCHECK` reported healthy. The exact Dockerfile, with `ffmpeg`, has not been built. |
 | Real learners, real accents | ⚠️ **One speaker only** (the owner, a handful of recordings). No accuracy or latency claims are made anywhere. |
 
 ## Quick start: the demo journeys (no keys needed)
@@ -387,12 +387,25 @@ docker run --rm -p 8000:8000 --env-file .env speakbloom
 - If Docker Hub rate-limits, pass mirror images with `--build-arg NODE_IMAGE=...` and
   `--build-arg PYTHON_IMAGE=...`.
 - Behind a reverse proxy you control, set `TRUST_PROXY_HEADERS=true` so rate limits use the real
-  client address.
+  client address. On a managed host (Render and similar), leave it off: the first
+  `X-Forwarded-For` entry can be forged, and with it off all visitors share one limit, which also
+  caps what a public link can spend on your API keys.
 
-**Verification status:** the image was **not** built in the authoring sandbox (base images couldn't
-be pulled). Its runtime steps were reproduced outside Docker: a frozen production-only install, the
-`/app` layout, the exact `CMD`, and the `HEALTHCHECK` command all worked, and the app served the UI,
-health and demos. Build it once yourself before relying on it.
+**Verification status (2026-12-17):** built and run in the authoring sandbox with two sandbox-only
+changes: the `ffmpeg` install step was skipped, because that sandbox blocks the Debian package
+mirror, and the sandbox's TLS-intercepting certificate was trusted during the build. With
+`PORT=10000` the container served the UI, `/health` and the demo journeys as the non-root user, and
+Docker's `HEALTHCHECK` reported healthy. The unmodified Dockerfile, including the `ffmpeg` step, has
+not been built yet.
+
+**Deploying on a Docker host such as Render** (its screens may differ from this outline):
+1. Create a web service from this GitHub repository and choose the Docker runtime. The Dockerfile
+   is at the repository root.
+2. Add the environment variables `SARVAM_API_KEY` and `GEMINI_API_KEY`. Don't set `PORT`; the
+   container reads whatever port the host assigns.
+3. Set the health check path to `/health`.
+4. Anyone with the link can use your keys, within the app's limits (30 requests a minute shared by
+   all visitors, 8 AI calls at a time). Remove the service or rotate the keys when you're done.
 
 Without Docker: build the frontend, set `FRONTEND_DIST_DIR`, and run uvicorn as in the quick start.
 

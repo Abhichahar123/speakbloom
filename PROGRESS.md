@@ -113,6 +113,17 @@ produced fluent substitutions, which is why confirmation is mandatory.
 
 ## Limitations (running list)
 
+- 2026-12-17: Docker Hub pulls worked. The image was built with two
+  sandbox-only changes (a scratch copy of the Dockerfile): the `ffmpeg`
+  apt step removed, because the proxy answers apt's plain-HTTP requests
+  to deb.debian.org with 405, and the sandbox CA trusted via
+  `SSL_CERT_FILE`/`PIP_CERT`/`NODE_EXTRA_CA_CERTS`, because the proxy
+  re-terminates TLS. All other steps ran unchanged (npm ci and build, pip
+  install uv, uv sync --frozen --no-dev, copies, useradd). `docker run -e
+  PORT=10000`: `/health` 200 with both providers unconfigured, `/` served
+  the SpeakBloom page, `/api/demo/scenarios` returned both scenarios with
+  `source: demo_fixture`, process uid 10001, `HEALTHCHECK` healthy. The
+  unmodified Dockerfile is still unbuilt. Earlier note, kept for history:
 - Docker image not built in this sandbox: Docker Hub returned 429 for
   anonymous pulls, ECR Public returned 429 and serves layers from a host
   this network blocks, and ghcr.io layers are blocked too. The runtime
