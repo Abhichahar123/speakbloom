@@ -179,6 +179,11 @@ produced fluent substitutions, which is why confirmation is mandatory.
   run with the real extension was made. Fixed by serving the same answer
   at `/api/status` and pointing the website there; `/health` stays for
   the host's and Docker's health checks.
+- Timings seen on the deployed app, single requests from the sandbox (not
+  a measurement): `/api/transcribe` with a 10.12 s synthetic clip took
+  2.7 s; four successful `/api/analyze` calls with the scenario A answer
+  took 9.5 s (01:02 IST), 7.4 s (01:05), 4.4 s (01:13) and 3.4 s (01:24)
+  on 2026-12-18.
 - Earlier note, kept for history (superseded by the entries above):
   Docker image not built in this sandbox: Docker Hub returned 429 for
   anonymous pulls, ECR Public returned 429 and serves layers from a host
