@@ -30,7 +30,7 @@ What was verified in this build, and what was not. Details are in [`PROGRESS.md`
 | Live practice evaluation (Gemini) | ✅ **Seen working (2026-12-17):** three new sentences ("I have not done my homework yet.", "I have not finished my homework yet.", "I like cricket.") were judged by `gemini-3.5-flash-lite` as successes, and help stepped down. A smoke test, not a measure of accuracy. |
 | Both scenarios, live, with a real voice | ✅ **2026-12-17:** a grammar slip ("I have not studying anything yet") and a Hindi–English answer each went through feedback and practice. In the Hindi one, answering the practice in Hindi again gave "one more try" with no score, decided by rules with no AI call, then the same sentence in smaller parts; "I like cricket." then passed and help stepped down. The explanation language switched to Hinglish without a new request. |
 | Windows one-click scripts | ✅ `start.bat` and `check-gemini.bat` ran on the owner's Windows PC (2026-12-17) |
-| Docker image | ✅ **Built and run (2026-12-17)** with two sandbox-only changes: the `ffmpeg` install was skipped (the Debian mirror is blocked there) and the sandbox's TLS certificate was trusted. On a host-assigned port it served the UI, `/health` and the demos as a non-root user, and the `HEALTHCHECK` reported healthy. The exact Dockerfile, with `ffmpeg`, has not been built. |
+| Docker image and deployment | ✅ **Deployed on Render (2026-12-17)** from the unmodified Dockerfile, `ffmpeg` included: the build succeeded, the app started with both providers configured on the port Render assigned, and Render's `/health` checks returned 200. The link is shared with reviewers rather than published here, because it runs on the owner's API keys. |
 | Real learners, real accents | ⚠️ **One speaker only** (the owner, a handful of recordings). No accuracy or latency claims are made anywhere. |
 
 ## Quick start: the demo journeys (no keys needed)
@@ -395,8 +395,9 @@ docker run --rm -p 8000:8000 --env-file .env speakbloom
 changes: the `ffmpeg` install step was skipped, because that sandbox blocks the Debian package
 mirror, and the sandbox's TLS-intercepting certificate was trusted during the build. With
 `PORT=10000` the container served the UI, `/health` and the demo journeys as the non-root user, and
-Docker's `HEALTHCHECK` reported healthy. The unmodified Dockerfile, including the `ffmpeg` step, has
-not been built yet.
+Docker's `HEALTHCHECK` reported healthy. The unmodified Dockerfile, including the `ffmpeg` step,
+then built and deployed on Render the same day (build about 1 minute; app listening on the assigned
+port 10000; `/health` 200).
 
 **Deploying on a Docker host such as Render** (its screens may differ from this outline):
 1. Create a web service from this GitHub repository and choose the Docker runtime. The Dockerfile

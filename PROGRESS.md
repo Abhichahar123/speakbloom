@@ -122,8 +122,17 @@ produced fluent substitutions, which is why confirmation is mandatory.
   install uv, uv sync --frozen --no-dev, copies, useradd). `docker run -e
   PORT=10000`: `/health` 200 with both providers unconfigured, `/` served
   the SpeakBloom page, `/api/demo/scenarios` returned both scenarios with
-  `source: demo_fixture`, process uid 10001, `HEALTHCHECK` healthy. The
-  unmodified Dockerfile is still unbuilt. Earlier note, kept for history:
+  `source: demo_fixture`, process uid 10001, `HEALTHCHECK` healthy.
+- 2026-12-17 22:03–22:05 IST (times as shown by Render): the owner
+  deployed commit `bdf5cd8` on Render's free plan with the Docker runtime.
+  The unmodified Dockerfile built, including the `ffmpeg` apt step; the
+  log showed "SpeakBloom 0.1.0 started (transcription configured=True,
+  analysis configured=True)", "Uvicorn running on http://0.0.0.0:10000",
+  and repeated `GET /health` 200 from Render's checker. Client addresses
+  in the log are Render-internal (10.x), which confirms that with
+  `TRUST_PROXY_HEADERS` off all visitors share the rate limit. The public
+  URL is kept out of the repository because it runs on the owner's keys.
+  Earlier note, kept for history:
 - Docker image not built in this sandbox: Docker Hub returned 429 for
   anonymous pulls, ECR Public returned 429 and serves layers from a host
   this network blocks, and ghcr.io layers are blocked too. The runtime
