@@ -7,7 +7,7 @@ import asyncio
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from pydantic import SecretStr
+from pydantic import SecretStr, ValidationError
 
 from app.errors import AppError, install_error_handlers
 from app.limits import BodySizeLimitMiddleware, ProviderGate, RateLimiter
@@ -35,6 +35,30 @@ def test_blank_keys_count_as_missing_and_origins_split() -> None:
     assert settings.gemini_api_key is None
     assert settings.analysis_configured is False
     assert settings.cors_allowed_origins == ["https://a.example", "https://b.example"]
+
+
+@pytest.mark.parametrize(
+    ("value", "hint"),
+    [
+        # The shape of the first live setup's mistake: the whole line pasted as the value.
+        ("GEMINI_MODEL=gemini-3.7-flash", "only once"),
+        ("Gemini 3.5 Flash", "model name from Google's list"),
+        ("Pasted-Secret-Value-123", "model name from Google's list"),
+    ],
+)
+def test_a_malformed_model_name_stops_startup_without_echoing_it(value: str, hint: str) -> None:
+    with pytest.raises(ValidationError) as caught:
+        make_settings(gemini_model=value)
+    message = str(caught.value)
+    assert hint in message
+    assert value not in message
+    assert "input_value" not in message
+
+
+def test_model_name_whitespace_is_trimmed() -> None:
+    assert make_settings(gemini_model="  gemini-3.5-flash-lite ").gemini_model == (
+        "gemini-3.5-flash-lite"
+    )
 
 
 def test_unknown_route_uses_standard_error_shape(client: TestClient) -> None:

@@ -21,7 +21,7 @@ What was verified in this build, and what was not. Details are in [`PROGRESS.md`
 
 | Area | Status |
 | --- | --- |
-| Backend tests (`pytest`) | ✅ 231 passed; `ruff`, `ruff format --check`, `mypy --strict` (app) clean |
+| Backend tests (`pytest`) | ✅ 236 passed; `ruff`, `ruff format --check`, `mypy --strict` (app) clean |
 | Frontend tests (`vitest`) | ✅ 75 passed; `tsc`, `eslint`, `prettier --check` clean |
 | Production frontend build | ✅ `npm run build` succeeds (JS 300.66 kB, gzip 93.37 kB) |
 | Both demo journeys in a real browser | ✅ Playwright + Chromium against the real server, no AI keys |
@@ -89,7 +89,10 @@ HTTP status, error code and message for the first one that fails. If your settin
 each Flash model from Google's model list on both API versions (`v1`, `v1beta`), waiting at most
 25 s for the one-word reply. For the first one that passes every step, it prints the `.env` lines
 to add (`GEMINI_BASE_URL=...` and/or `GEMINI_MODEL=...`). If every failure was Google being busy
-(HTTP 429/5xx or no answer), it says so. The server log also shows Google's error code and message for rate-limit and
+(HTTP 429/5xx or no answer), it says so.
+
+The running server's `/health` page shows the model it is using (never a key). A malformed
+`GEMINI_MODEL` value stops the server at startup with a message naming the line to fix. The server log also shows Google's error code and message for rate-limit and
 server errors (HTTP 429 and 5xx).
 
 ## The two demo journeys
@@ -357,7 +360,7 @@ Deliberate mutations were used to check that key tests can fail: treating *uncer
 *needs_help*, labelling demo results as live, letting saved history rank demo feedback, and
 colouring a missed attempt green each made tests fail.
 
-**Latest actual results (2026-12-17):** backend 231 passed; all backend linters and type checks
+**Latest actual results (2026-12-17):** backend 236 passed; all backend linters and type checks
 clean. Frontend unchanged since 2026-12-16: 75 passed in 8 files, linters and type checks clean,
 production build succeeded. Browser run of both demo journeys (2026-12-16): 0
 console errors, every response labelled `demo_fixture`, LocalStorage untouched.

@@ -9,7 +9,7 @@ from collections.abc import Callable
 import httpx
 from pydantic import SecretStr
 
-from app.check_gemini import OTHER_MODELS, SAMPLE_ANSWER, candidates, run_check
+from app.check_gemini import OTHER_MODELS, SAMPLE_ANSWER, candidates, load_settings, run_check
 from tests.conftest import make_settings
 
 KEY = "test-gemini-key-123"
@@ -186,3 +186,14 @@ def test_missing_key_is_explained() -> None:
 
     assert asyncio.run(go()) == 1
     assert "GEMINI_API_KEY is not set" in lines[0]
+
+
+def test_bad_settings_are_explained_before_anything_is_sent() -> None:
+    lines: list[str] = []
+    bad = "GEMINI_MODEL=gemini-3.7-flash"
+    assert load_settings(lines.append, lambda: make_settings(gemini_model=bad)) is None
+    output = "\n".join(lines)
+    assert "nothing was sent to Google" in output
+    assert "with GEMINI_MODEL= only once" in output
+    assert "Value error" not in output
+    assert bad not in output

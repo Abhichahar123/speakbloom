@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal
@@ -10,6 +11,8 @@ from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+# Model ids in Google's list look like gemini-3.5-flash-lite or gemma-4-31b-it.
+_MODEL_ID = re.compile(r"[a-z0-9][a-z0-9.\-]*")
 
 
 class Settings(BaseSettings):
@@ -17,6 +20,8 @@ class Settings(BaseSettings):
         env_file=(REPO_ROOT / ".env", REPO_ROOT / "backend" / ".env"),
         env_file_encoding="utf-8",
         extra="ignore",
+        # A key pasted into the wrong line must not be echoed in a startup error.
+        hide_input_in_errors=True,
     )
 
     # Speech recognition: Sarvam Saaras (docs.sarvam.ai, checked 2026-12-16).
@@ -78,6 +83,24 @@ class Settings(BaseSettings):
     def _blank_key_is_missing(cls, value: object) -> object:
         if isinstance(value, str) and not value.strip():
             return None
+        return value
+
+    @field_validator("gemini_model", mode="before")
+    @classmethod
+    def _plain_model_name(cls, value: object) -> object:
+        if not isinstance(value, str):
+            return value
+        value = value.strip()
+        if "=" in value:
+            raise ValueError(
+                "GEMINI_MODEL should hold only the model name. In .env write "
+                "GEMINI_MODEL=gemini-3.5-flash-lite, with GEMINI_MODEL= only once."
+            )
+        if not _MODEL_ID.fullmatch(value):
+            raise ValueError(
+                "GEMINI_MODEL should be a model name from Google's list, such as "
+                "gemini-3.5-flash-lite (lowercase letters, digits, dots and dashes)."
+            )
         return value
 
     @property

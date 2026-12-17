@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import httpx
+from pydantic import ValidationError
 
 from app.config import Settings
 from app.prompts import ANALYSIS_SYSTEM_INSTRUCTION, analysis_input
@@ -240,9 +241,24 @@ async def run_check(settings: Settings, client: httpx.AsyncClient, out: Out = pr
     return 1
 
 
+def load_settings(out: Out = print, factory: Callable[[], Settings] = Settings) -> Settings | None:
+    """Settings, or None after explaining what is wrong (without echoing values)."""
+    try:
+        return factory()
+    except ValidationError as error:
+        out("Your settings have a problem, so nothing was sent to Google:")
+        for item in error.errors(include_input=False):
+            out(f"   {item['msg'].removeprefix('Value error, ')}")
+        out("Fix the line in your .env file, then run this again.")
+        return None
+
+
 async def main() -> int:
+    settings = load_settings()
+    if settings is None:
+        return 1
     async with httpx.AsyncClient() as client:
-        return await run_check(Settings(), client)
+        return await run_check(settings, client)
 
 
 if __name__ == "__main__":

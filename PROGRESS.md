@@ -131,12 +131,30 @@ produced fluent substitutions, which is why confirmation is mandatory.
   the failure is Google's capacity, not the key or the request. Other
   models were not tried on `v1beta` in that run; the check now tries
   every documented Flash model on both versions.
+- Second run of the check (2026-12-17): `gemini-3.5-flash-lite` on `v1`
+  passed all four steps, including the real analysis request (HTTP 200,
+  `completed`, JSON starting `{"transcript_clarity": "clear", ...` in
+  6.2 s). This is the first verified live Gemini call. `gemini-3.6-flash`
+  on `v1beta` answered plain requests (14–20 s) but not the JSON one
+  within 60 s; the rest gave no answer within 25 s or HTTP 503 "high
+  demand". Whether the app's validator accepts real model output has not
+  been seen yet.
+- The app then said feedback "isn't working on this server": `/health`
+  showed the model as `GEMINI_MODEL=gemini-3.5-flash-lite`, i.e. the
+  `.env` line had the name written twice. Settings now reject a model
+  name that isn't a plain id, at startup, without echoing the value.
 - STT check used synthetic audio, not real learners.
 - No pronunciation assessment (by design: nothing validated exists here).
 
 ## Test results
 
 Actual runs, newest first.
+
+- 2026-12-17 after validating `GEMINI_MODEL`: backend `pytest` 236
+  passed; `ruff`, `ruff format --check`, `mypy` clean. Importing the app
+  with `GEMINI_MODEL=GEMINI_MODEL=...` failed at startup with the fix in
+  the message and no `input_value`. Mutation check: turning off
+  `hide_input_in_errors` made 3 tests fail.
 
 - 2026-12-17 after widening the check: backend `pytest` 231 passed;
   `ruff`, `ruff format --check`, `mypy` clean. Check run live with a fake
