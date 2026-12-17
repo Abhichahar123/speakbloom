@@ -27,7 +27,7 @@ What was verified in this build, and what was not. Details are in [`PROGRESS.md`
 | Both demo journeys in a real browser | ✅ Playwright + Chromium against the real server, no AI keys |
 | Live speech-to-text (Sarvam `saaras:v4`) | ✅ Called through `/api/transcribe`, **on synthetic audio only** |
 | Live analysis (Gemini) | ✅ **Verified on 2026-12-17** with `gemini-3.5-flash-lite`: three real recordings went Sarvam → Gemini → evidence validator → feedback, with nothing rejected. Google's "busy" replies (HTTP 503) were retried and recovered. `gemini-3.8-flash` and the other Flash models were overloaded that day, which is why the default changed. See [Troubleshooting live feedback](#troubleshooting-live-feedback). |
-| Live practice evaluation (Gemini) | ✅ **Seen working once (2026-12-17):** a new sentence on the "I have not ____ yet." pattern was judged by `gemini-3.5-flash-lite` as a success, and help stepped down. One attempt is a smoke test, not a measure of accuracy. |
+| Live practice evaluation (Gemini) | ✅ **Seen working twice (2026-12-17):** new sentences on the "I have not ____ yet." pattern were judged by `gemini-3.5-flash-lite` as successes, and help stepped down. Two attempts are a smoke test, not a measure of accuracy. |
 | Docker image | ⚠️ **Not built.** The sandbox couldn't pull base images (Docker Hub rate limit, other registries blocked). The runtime stage's steps were reproduced outside Docker and worked. |
 | Real learners, real accents | ❌ Not tested. No accuracy or latency claims are made anywhere. |
 
@@ -410,7 +410,7 @@ Without Docker: build the frontend, set `FRONTEND_DIST_DIR`, and run uvicorn as 
   "try again in a moment" message.
 - **The smaller model makes small teaching slips.** In one live run it explained "have not
   studied" as "past tense" (it is the past participle). The prompt now asks for correct terms
-  (`analysis-v2`), which has not been checked live yet.
+  (`analysis-v2`); in the one live run since, the explanation named the past participle.
 - **Answers are checked for language, not relevance.** An answer that doesn't address the
   question (e.g. "Hello, how are you?" to "Tell me about yourself") can still be called well
   communicated.

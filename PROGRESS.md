@@ -169,7 +169,13 @@ produced fluent substitutions, which is why confirmation is mandatory.
      (a new id; existing ids are never renamed).
   3. The explanation called "studied" after "have not" the past tense.
      The analysis prompt (`analysis-v2`) now names the past participle.
-     Not yet checked live.
+  All three were then seen working live (same day, after `git pull`): the
+  explanation read "After have/has/had, use the third form of the verb
+  (past participle like studied), not the '-ing' form."; a new practice
+  sentence, "I have not finished my homework yet.", was judged live as a
+  success under "Have + past participle"; and the result said "This was
+  the listen-and-repeat step, so it counts as practice with help, not yet
+  on your own." One run each, so a smoke test only.
 - Observed, not fixed: an answer that ignores the question ("Hello, how
   are you?" to "Tell me about yourself") got no improvements and "Well
   communicated"; relevance isn't judged.
