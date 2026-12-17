@@ -266,6 +266,13 @@ produced fluent substitutions, which is why confirmation is mandatory.
   communicated"; relevance isn't judged.
 - STT check used synthetic audio, not real learners.
 - No pronunciation assessment (by design: nothing validated exists here).
+- Roman Hindi detection uses a word list: it can miss words outside the
+  list or misread rare English words that collide with it.
+- Rate limiting is in memory, per process; several replicas would need a
+  shared limiter.
+- README shortened on 2026-12-18 for reviewers: these two points, the
+  smaller model's teaching slip (above), the incidents and the sandbox
+  Docker details are kept here rather than in the README.
 
 ## Test results
 
